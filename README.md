@@ -1,5 +1,10 @@
 # AI Gateway & Observability Platform
 
+[![Gateway checks](https://github.com/ugender-k/ai-gateway-platform/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/ugender-k/ai-gateway-platform/actions/workflows/checks.yml)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)](pyproject.toml)
+[![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/ugender-k/ai-gateway-platform)](https://github.com/ugender-k/ai-gateway-platform/releases/latest)
+
 An OpenAI-compatible Python gateway for self-hosted inference. Stream chat completions, enforce shared token budgets across replicas and trace a request from admission through usage settlement.
 
 **v0.1.0 · Local development release** · [Verification](docs/verification.md) · [MIT license](LICENSE)
