@@ -1,0 +1,322 @@
+{
+  "uid": "gateway-local",
+  "title": "AI Gateway · Request health",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Chat requests by final outcome",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "gateway-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status,outcome) (gateway_requests_total)",
+          "legendFormat": "{{status}} · {{outcome}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Dispatches and retries",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "gateway-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (result) (gateway_attempts_total)",
+          "legendFormat": "{{result}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(gateway_retries_total)",
+          "legendFormat": "Retries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Worker capacity",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "gateway-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "gateway_active",
+          "legendFormat": "Active",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "gateway_pending",
+          "legendFormat": "Waiting",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Circuit and scrape health · 1 means true",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "gateway-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "gateway_breaker_open",
+          "legendFormat": "Open or probing",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "up{job=\"gateway\"}",
+          "legendFormat": "Scrape healthy",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "End-to-end chat latency",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "gateway-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(gateway_request_seconds_bucket[2m])))",
+          "legendFormat": "P50",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gateway_request_seconds_bucket[2m])))",
+          "legendFormat": "P95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(gateway_request_seconds_bucket[2m])))",
+          "legendFormat": "P99",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "First streaming content · P95",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "gateway-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le,stage) (rate(gateway_first_content_seconds_bucket[2m])))",
+          "legendFormat": "{{stage}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "Local admission wait · P95",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "gateway-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(gateway_admission_seconds_bucket[2m])))",
+          "legendFormat": "P95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Reported output tokens per second",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "gateway-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(gateway_generated_tokens_total[2m]))",
+          "legendFormat": "Tokens/s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "gateway-prom"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    }
+  ],
+  "links": [
+    {
+      "type": "link",
+      "title": "Find trace in Jaeger",
+      "url": "http://127.0.0.1:16686",
+      "targetBlank": true
+    }
+  ]
+}

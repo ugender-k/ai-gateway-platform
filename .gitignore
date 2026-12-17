@@ -1,0 +1,23 @@
+.env*
+!.env.example
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+.*_cache/
+.coverage
+*.pem
+*.key
+benchmarks/raw_results/
+.config/ai-gateway-vllm/
+vm-benchmark/
+# Local development notes and VM measurements
+/AGENTS.md
+/docs/engineering_journal.md
+/scripts/*.json
+/scripts/*.jsonl
+vm-pilot/
+results.zip
+*.bundle
+.DS_Store
+/docs/internal/

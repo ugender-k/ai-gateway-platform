@@ -1,0 +1,28 @@
+name: Gateway checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: make setup
+      - run: make check
+      - run: make smoke
+      - name: Observability incident
+        run: bash tests/smoke/observability_smoke.sh
+      - name: Shared accounting checks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y redis-server redis-tools
+          PYTHONPATH=src:. uv run --locked python tests/smoke/redis_smoke.py
+          bash tests/smoke/event_pipeline_smoke.sh
+      - name: Local HTTP smoke
+        run: |
+          export GATEWAY_KEY="$(openssl rand -hex 32)"
+          trap 'docker compose down' EXIT
+          docker compose up --build --wait --wait-timeout 90
+          uv run --locked python tests/smoke/sdk_smoke.py

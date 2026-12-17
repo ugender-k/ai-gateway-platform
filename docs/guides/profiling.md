@@ -1,0 +1,95 @@
+# Sequential model profiling on the GPU VM
+
+The profiling command runs on the same machine as the operator-controlled vLLM server. It uses only loopback, checks the advertised model ID and requires a new output file. Check available GPU memory, precision, model terms and the serving configuration before starting. No cloud provisioning or model downloads are included.
+
+## Prepare the workload once
+
+Run from the project root with Python 3.12 and uv. Use a fresh working directory for each study. This creates 200 deterministic synthetic arithmetic and comparison cases. They are a pilot, separate from the simulated routing matrix.
+
+```sh
+uv sync --locked --python 3.12
+mkdir -p benchmarks/raw_results/vm-pilot
+cd_run=benchmarks/raw_results/vm-pilot
+uv run --locked python -m benchmarks.pilot --out "$cd_run/cases.jsonl"
+```
+
+Optional approved GSM8K and SST-2 pilot rows must have id, split set to pilot, task set to gsm8k or sst2, template, prompt and string gold. For GSM8K ask for a final line ending in #### followed by the number. Store normalized decimal gold. For SST-2 require the exact lowercase label positive or negative. Keep source splits, hashes and template families with the study. Do not use pilot prompts for final testing.
+
+## Start the Docker server on a 16 GiB VM
+
+Run from the project root on Linux with Docker GPU support, nvidia-smi, Bash and Python 3. Both presets use Qwen2.5 Instruct AWQ checkpoints. These are quantized variants of the models in the original plan. Record their results separately from unquantized baselines.
+
+```bash
+bash scripts/vllm-vm.sh start small
+eval "$(bash scripts/vllm-vm.sh env)"
+```
+
+The launcher uses the previously selected vllm/vllm-openai:v0.31.0 image, one GPU, 4,096 context tokens, four sequences, eager mode and 80% VRAM. These are starting settings. If port 8000 is occupied, prefix start with PORT=8001. Run check for another synthetic completion, logs to follow startup or status to inspect settings. Set MODEL_REVISION to a known full checkpoint hash to repeat a run. Otherwise the launcher resolves the repository head on Hugging Face and pins both tokenizer and model. The ai-gateway-hf Docker volume persists across model changes.
+
+Run both scripts as your normal VM user from the same writable working directory. The launcher uses Docker directly when available, otherwise it calls sudo docker. Set DOCKER_SUDO=always to force that choice. The key is stored in $PWD/.config/ai-gateway-vllm/api-key with directory mode 700 and file mode 600. Docker receives the key through a temporary private environment file. For a previously started launcher container, run `bash scripts/vllm-vm.sh import-key` and then `bash scripts/vllm-vm.sh check`. Existing different keys are never overwritten. The old key file is left untouched. Docker administrators can read it. Never share docker inspect output or shell environment dumps. The gateway's own GATEWAY_KEY must be separate. The env command is for the same VM shell and exports the provider URL, model ID, credentials and profiling metadata. Re-run it after each model change. Use --port "$PORT" for the profiler.
+
+After the first run finishes, switch checkpoints explicitly.
+
+```bash
+bash scripts/vllm-vm.sh stop
+bash scripts/vllm-vm.sh start large
+eval "$(bash scripts/vllm-vm.sh env)"
+```
+
+For the Mac, forward a separate local port with `ssh -N -L 127.0.0.1:18001:127.0.0.1:8000 user@vm`. Use http://127.0.0.1:18001/v1 with a native gateway and securely supply the VM key as UPSTREAM_KEY. The stock Compose gateway is mock-only. Do not expose the Docker port publicly.
+
+## Run one model at a time
+
+Serve the first model locally. Set MODEL to the exact served ID, REVISION to the weights revision, TOKENIZER to its revision, and SERVING to a stable, nonsecret configuration identifier. Record hardware, vLLM build, precision, quantization, scheduler limits and batching settings separately. If authentication is required, provide PROFILE_API_KEY through the VM environment only.
+
+```sh
+uv run --locked python -m benchmarks.profile \
+  --manifest "$cd_run/cases.jsonl" --out "$cd_run/small.jsonl" \
+  --model "${MODEL:?}" --revision "${REVISION:?}" \
+  --tokenizer "${TOKENIZER:?}" --serving "${SERVING:?}" \
+  --max-tokens 256 --port 8000
+```
+
+After the small run, switch to the larger deployment, update the four identifiers and repeat with large.jsonl. The planned models are Qwen2.5 1.5B and 7B Instruct. Stop if the VM cannot support the chosen configuration. Repeat in reverse order in another directory for a separate temporal block.
+
+```sh
+uv run --locked python -m benchmarks.pilot \
+  --pair "$cd_run/small.jsonl" "$cd_run/large.jsonl" \
+  --out "$cd_run/paired.jsonl"
+```
+
+The join checks matching workload hashes, evaluator and decoding configuration. It rejects duplicate IDs and flags missing counterparts. Reconcile both runs against the original manifest because an ID missing from both files cannot appear in the union. No prompt or answer text is written in result rows. Protect the original manifest and hashes. HTTP or parsing errors are retained. Authentication, missing endpoint or transport failure stops a run with its partial evidence preserved.
+
+## What remains unmeasured
+
+Client latency includes request handling and validation. The profiler leaves gpu_ms null. To estimate GPU demand collect occupied-device time independently over aligned, isolated workload windows with known batching and failures. Do not substitute wall time or sum overlapping request latencies. Profile rows are not automatically promoted to live routing policy. Compare against the [evaluation plan](../../research/experimental_design.md) before using real evidence.
+
+## Standalone VM shortcut
+
+Copy scripts/vllm-pilot.sh beside the trusted vllm-vm.sh launcher on the VM. With the small model already running, execute `bash vllm-pilot.sh small`. Keep the output directory. After a successful run switch with `bash vllm-vm.sh stop` then `bash vllm-vm.sh start large` and run `bash vllm-pilot.sh large` from the same working directory. The client needs Bash and Python 3 only. It obtains the key locally from the launcher. Each run makes 200 sequential synthetic calls and writes vm-pilot/{small,large}.jsonl and separate summaries. Retain cases.jsonl locally and compare manifest hashes. Existing runs are protected. Pass a new directory as argument two for a fresh block.
+
+Accuracy requires exact numeric or yes/no text after trimming whitespace. Additional explanation fails this format check even when the final answer is correct. Latency covers valid responses including HTTP overhead. No GPU utilization or resource savings are inferred.
+
+## Investigating the 1.5B comparison result
+
+With the original VM working directory, cases.jsonl and the small checkpoint running, place check-comparisons.sh beside vllm-vm.sh and run `bash check-comparisons.sh vm-pilot`. This sends 100 new comparison requests and writes comparison-check.json separately. If small.jsonl exists, the script checks the original configuration and compares strict flags. It reports strict matches, labels matched after ignoring case and one optional trailing punctuation mark (. ! ?), opposite labels and unparsed responses. It stores no raw response content. This diagnostic is a rerun, not a retrospective regrade. Never replace the original numbers with diagnostic scores.
+
+## Expanded paired VM pilot
+
+Copy `scripts/vllm-benchmark.sh` beside the existing `vllm-vm.sh`. Stay in the same VM working directory for the key and run as the normal user. Prepare once with internet access. Check the active model before starting. If small is already serving, skip its start.
+
+```bash
+bash vllm-benchmark.sh prepare
+bash vllm-vm.sh start small
+bash vllm-benchmark.sh small
+bash vllm-vm.sh stop
+bash vllm-vm.sh start large
+bash vllm-benchmark.sh large
+bash vllm-benchmark.sh compare
+```
+
+Check each command before switching. Stop large after the run if no longer needed. Keep the private case file on the VM. Transfer only `vm-benchmark/results.zip`, containing source metadata, per-case measurements, load samples and comparison. Existing model files are protected from reruns. For a fresh pair pass the same new directory as the second argument to every benchmark command. Keep partial evidence when diagnosing failures.
+
+The seeded pilot samples 200 GSM8K train rows and 100 unique sentences per label from the first 400 SST-2 train rows, then shuffles with the original 200 synthetic cases. SST-2 is a balanced convenience sample. Source hashes identify downloaded bytes including when no revision header exists. Model passes share a manifest, temperature zero, seed 1729 and 512-token cap. One warmup precedes serial scoring. Count errors and truncations as wrong. GSM8K requires a final line starting with #### and a numerically equal answer. Addition uses exact integer text. Class labels use trimmed exact text, with lowercase and one optional trailing punctuation mark scored separately. The earlier nonstreaming pilot used a different cap and remains separate.
+
+Each load window submits the same 12 tutorial prompts at 1, 2 or 4 workers with natural stopping. Each request opens a loopback connection. TTFT ends at first nonempty content. Latency includes stream completion. Percentiles use nearest rank on complete streams with usage. Throughput divides confirmed completion tokens by elapsed window seconds. Inspect failures and length finishes before interpreting it. GPU samples use nvidia-smi at roughly half-second intervals during load only. Missing counters remain null. These device-wide readings and small windows cannot establish per-request GPU cost, sustained capacity or gateway overhead. Compare only under similar background load and review prefix caching and run order effects.

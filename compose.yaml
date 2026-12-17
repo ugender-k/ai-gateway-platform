@@ -1,0 +1,43 @@
+services:
+  mock:
+    build: .
+    command: ["services.mock_provider:app", "--host", "0.0.0.0", "--port", "8001", "--no-access-log"]
+    environment:
+      MOCK_DELAY_MS: ${MOCK_DELAY_MS:-0}
+      MOCK_CHUNK_DELAY_MS: ${MOCK_CHUNK_DELAY_MS:-0}
+      MOCK_STATUS: ${MOCK_STATUS:-200}
+      MOCK_MALFORMED: ${MOCK_MALFORMED:-0}
+      MOCK_TOKENS: ${MOCK_TOKENS:-1}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/healthz', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+  gateway:
+    build: .
+    depends_on:
+      mock:
+        condition: service_healthy
+    command: ["ai_gateway.main:create_app", "--factory", "--timeout-graceful-shutdown", "10", "--host", "0.0.0.0", "--no-access-log"]
+    stop_grace_period: 80s
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      GATEWAY_KEY: ${GATEWAY_KEY:?Set GATEWAY_KEY}
+      PROVIDER: mock
+      UPSTREAM_URL: http://mock:8001/v1
+      UPSTREAM_MODEL: mock-text
+      REQUEST_TIMEOUT: ${REQUEST_TIMEOUT:-30}
+      MAX_ACTIVE: ${MAX_ACTIVE:-64}
+      MAX_PENDING: ${MAX_PENDING:-64}
+      MAX_ATTEMPTS: ${MAX_ATTEMPTS:-2}
+      RETRY_BUDGET: ${RETRY_BUDGET:-8}
+      BREAKER_THRESHOLD: ${BREAKER_THRESHOLD:-5}
+      BREAKER_COOLDOWN: ${BREAKER_COOLDOWN:-10}
+      DRAIN_SECONDS: ${DRAIN_SECONDS:-5}
+      MOCK_CACHE_ENTRIES: ${MOCK_CACHE_ENTRIES:-0}
+      BODY_LIMIT: ${BODY_LIMIT:-1048576}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 10

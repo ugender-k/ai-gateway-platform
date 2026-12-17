@@ -1,0 +1,8 @@
+*
+!pyproject.toml
+!src/
+!src/ai_gateway/
+!src/ai_gateway/*.py
+!services/
+!services/*.py
+**/__pycache__
