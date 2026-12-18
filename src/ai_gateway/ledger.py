@@ -39,9 +39,20 @@ V1 = (
 )
 
 
+V3 = (
+    """CREATE TABLE IF NOT EXISTS gateway_feedback (
+ tenant VARCHAR(32) NOT NULL REFERENCES gateway_policy(tenant),
+ request_id VARCHAR(32) NOT NULL,
+ attempt VARCHAR(32) NOT NULL UNIQUE REFERENCES gateway_attempt(attempt),
+ rating INTEGER CHECK(rating IN (-1, 1)),
+ rated_at TIMESTAMP,
+ PRIMARY KEY(tenant,request_id))""",
+)
+
+
 async def migrate(db: AsyncEngine) -> None:
     async with db.begin() as conn:
-        for statement in V1 + V2:
+        for statement in V1 + V2 + V3:
             await conn.execute(text(statement))
 
 
@@ -138,7 +149,33 @@ class Ledger:
                 {**args, "window_id": rows[0].window_id},
             )
 
-    async def settle(self, tenant: UUID, attempt: UUID, used: int) -> None:
+    async def rate(self, tenant: UUID, request_id: str, rating: int) -> None:
+        if type(rating) is not int or rating not in (-1, 1):
+            raise Failure(400, "invalid_feedback")
+        args = {"tenant": tenant.hex, "request_id": request_id, "rating": rating}
+        async with self.db.begin() as conn:
+            updated = await conn.execute(
+                text("""UPDATE gateway_feedback
+                SET rating=:rating,rated_at=CURRENT_TIMESTAMP
+                WHERE tenant=:tenant AND request_id=:request_id AND rating IS NULL
+                RETURNING rating"""),
+                args,
+            )
+            if updated.scalar_one_or_none() is not None:
+                return
+            previous = await conn.scalar(
+                text("""SELECT rating FROM gateway_feedback
+                WHERE tenant=:tenant AND request_id=:request_id"""),
+                args,
+            )
+            if previous is None:
+                raise Failure(404, "feedback_target_not_found")
+            if previous != rating:
+                raise Failure(409, "feedback_conflict")
+
+    async def settle(
+        self, tenant: UUID, attempt: UUID, used: int, *, feedback: bool = False
+    ) -> None:
         if type(used) is not int or used < 0:
             raise Failure(502, "invalid_usage")
         args = {"tenant": tenant.hex, "attempt": attempt.hex, "used": used}
@@ -169,6 +206,12 @@ class Ledger:
                 {**args, "window": row.window_id, "reserved": row.reserved},
             )
             result.one()
+            if feedback and used > 0:
+                await conn.execute(
+                    text("""INSERT INTO gateway_feedback
+                    (tenant, request_id, attempt) VALUES (:tenant,:request_id,:attempt)"""),
+                    {**args, "request_id": row.request_id},
+                )
             await append(
                 conn,
                 UsageEvent(

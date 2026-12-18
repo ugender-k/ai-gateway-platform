@@ -11,7 +11,7 @@ for i in {1..60}; do
 done
 docker exec "$id" pg_isready -h 127.0.0.1 -U postgres
 export TEST_LEDGER_URL="postgresql+asyncpg://postgres:$POSTGRES_PASSWORD@127.0.0.1:$port/postgres"
-uv run --locked pytest -q tests/integration/test_ledger.py tests/integration/test_events.py
+uv run --locked pytest -q tests/integration/test_ledger.py tests/integration/test_events.py tests/integration/test_guardrails.py
 PYTHONPATH=src:. uv run --locked python tests/smoke/accounting_smoke.py
 
 if [[ "${1:-}" == --with-kafka ]]; then
