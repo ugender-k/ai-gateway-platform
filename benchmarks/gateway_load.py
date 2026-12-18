@@ -1,5 +1,6 @@
 """Short closed batches against isolated loopback processes."""
 
+import argparse
 import asyncio
 import hashlib
 import json
@@ -9,7 +10,6 @@ import random
 import secrets
 import statistics
 import subprocess
-import sys
 import time
 from collections import Counter
 from contextlib import ExitStack
@@ -63,7 +63,7 @@ async def wave(client, base, width, stream):
     }
 
 
-async def run(path):
+async def run(path, queue=False):
     key = secrets.token_hex(32)
     with path.open("x") as out, ExitStack() as stack:
 
@@ -78,11 +78,14 @@ async def run(path):
                     platform.machine(),
                     platform.python_version(),
                 ],
-                "revision": subprocess.check_output(
-                    ["git", "rev-parse", "HEAD"], text=True
+                "revision": (
+                    await asyncio.to_thread(
+                        subprocess.check_output, ["git", "rev-parse", "HEAD"], text=True
+                    )
                 ).strip(),
                 "workload": hashlib.sha256(json.dumps(CHAT).encode()).hexdigest(),
                 "started": time.time(),
+                "suite": "queue" if queue else "burst",
             }
         )
         direct = stack.enter_context(
@@ -99,12 +102,16 @@ async def run(path):
                 )
             )
 
-        targets = {
-            "direct": direct,
-            "gateway": gateway(),
-            "screen": gateway(GATEWAY_SCREENING="input"),
-            "cache": gateway(MOCK_CACHE_ENTRIES="8"),
-        }
+        targets = (
+            {"gateway": gateway(), "queue936": gateway(MAX_PENDING="936")}
+            if queue
+            else {
+                "direct": direct,
+                "gateway": gateway(),
+                "screen": gateway(GATEWAY_SCREENING="input"),
+                "cache": gateway(MOCK_CACHE_ENTRIES="8"),
+            }
+        )
         async with httpx.AsyncClient(
             headers={"Authorization": "Bearer " + key},
             limits=httpx.Limits(max_connections=1050, max_keepalive_connections=100),
@@ -114,11 +121,11 @@ async def run(path):
             for base in targets.values():
                 assert (await wave(client, base, 1, False))["samples"][0][0] == "200"
             for trial in range(5):
-                for stream in (False, True):
-                    for width in (1, 10, 50, 100, 250, 500, 1000):
+                for stream in (False,) if queue else (False, True):
+                    for width in (1000,) if queue else (1, 10, 50, 100, 250, 500, 1000):
                         arms = (
                             list(targets)
-                            if width == 10 and not stream
+                            if queue or (width == 10 and not stream)
                             else ["direct", "gateway"]
                         )
                         if trial % 2:
@@ -159,7 +166,12 @@ def summary(path):
 
 
 if __name__ == "__main__":
-    path = Path(sys.argv[1])
-    if len(sys.argv) == 2:
-        asyncio.run(run(path))
-    summary(path)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--queue", action="store_true")
+    mode.add_argument("--summary", action="store_true")
+    args = parser.parse_args()
+    if not args.summary:
+        asyncio.run(run(args.path, args.queue))
+    summary(args.path)
