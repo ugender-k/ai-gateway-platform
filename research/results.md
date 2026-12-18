@@ -70,3 +70,7 @@ See the [16-slot capacity sweep](capacity.md) for the paired fixed-length throug
 ## Adaptive routing replay
 
 [Eight policies on the paired VM pilot](adaptive.md) compare normalized outcomes, measured output tokens and simulated prices. Neither candidate cleared the proposed quality criterion.
+
+## Prompt-only predictor
+
+[Calibrated logistic replay](predictive.md) tied the task rule on the pilot. The quality margin remains unmet.
