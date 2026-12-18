@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from benchmarks.capacity import audit, figure
+from benchmarks.queue_replay import candidate, compare
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts/vllm-capacity.sh"
 
@@ -193,9 +194,27 @@ def test_capacity_pair(tmp_path):
             audit(tmp_path / "vm-queue16" / "queue16-results.zip")["protocol"]
             == "queue16-v1"
         )
+        for action in ("small", "large", "compare"):
+            call("queue32-" + action, 32)
+        paths = [tmp_path / f"vm-queue{n}" / f"queue{n}-results.zip" for n in (16, 32)]
+        paired = compare(paths, [100])
+        assert len(paired["models"]["large"]["32"]["observations"]) == 3
+        with pytest.raises(ValueError, match="wrong archive"):
+            compare(paths[::-1], [100])
         raw["windows"][0]["workers"] = 99
         path.write_text(json.dumps(raw))
         assert call("compare", check=False).returncode
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_screening_rejects_tail_violations():
+    low = {"workers": 8, "worst_trial_p95_ms": 99, "min_tps": 400}
+    high = {"workers": 16, "worst_trial_p95_ms": 151, "min_tps": 900}
+    assert candidate([high, low], 150) == low
+    assert candidate([low, high], 151) == high
+    assert candidate([low, high], 80) is None
+    assert candidate([low, dict(low, workers=4)], 100)["workers"] == 4
+    with pytest.raises(ValueError):
+        candidate([low], float("nan"))
