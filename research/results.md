@@ -4,7 +4,7 @@ The first routing experiments are synthetic controls. VM inference summaries are
 
 Each future entry must identify run ID, evidence type, date, revision, workload and model hashes, hardware, policy, raw artifact location, sample counts, exclusions, confidence intervals, conclusion and limitations. Record negative results and interrupted runs. Never substitute simulated prices for actual expenses.
 
-SDK and protocol checks are functional tests only. No GPU, latency, throughput or cost samples were collected.
+SDK and protocol checks verify functionality. The separate benchmark runs below provide performance observations.
 
 ## 17 December 2026 · routing-baseline-002
 

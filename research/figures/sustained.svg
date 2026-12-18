@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="318" viewBox="0 0 840 318" role="img" aria-labelledby="title desc">
+<title id="title">P95 of paired latency differences by trial</title>
+<desc id="desc">Gateway minus direct mock elapsed time in milliseconds. 12,000 pairs per trial.</desc>
+<rect width="840" height="318" rx="14" fill="#102737"/>
+<g font-family="system-ui,sans-serif" fill="#e2eef4" font-size="16">
+<text x="32" y="40" font-size="22" font-weight="bold">Gateway minus direct mock · paired P95</text>
+<text x="32" y="69" fill="#a9c2cf">40 requests/s per path · 12,000 pairs per trial · milliseconds</text>
+<path d="M130 90v177" stroke="#385062"/><text x="130" y="294" text-anchor="middle">0</text>
+<path d="M275 90v177" stroke="#385062"/><text x="275" y="294" text-anchor="middle">1</text>
+<path d="M420 90v177" stroke="#385062"/><text x="420" y="294" text-anchor="middle">2</text>
+<path d="M565 90v177" stroke="#385062"/><text x="565" y="294" text-anchor="middle">3</text>
+<path d="M710 90v177" stroke="#385062"/><text x="710" y="294" text-anchor="middle">4</text>
+<text x="32" y="115">Trial 1</text><rect x="130" y="100" width="522.00" height="19" rx="4" fill="#71d9b5"/><text x="664.00" y="115">3.600</text>
+<text x="32" y="150">Trial 2</text><rect x="130" y="135" width="524.61" height="19" rx="4" fill="#71d9b5"/><text x="666.61" y="150">3.618</text>
+<text x="32" y="185">Trial 3</text><rect x="130" y="170" width="505.91" height="19" rx="4" fill="#71d9b5"/><text x="647.91" y="185">3.489</text>
+<text x="32" y="220">Trial 4</text><rect x="130" y="205" width="515.62" height="19" rx="4" fill="#71d9b5"/><text x="657.62" y="220">3.556</text>
+<text x="32" y="255">Trial 5</text><rect x="130" y="240" width="485.75" height="19" rx="4" fill="#71d9b5"/><text x="627.75" y="255">3.350</text>
+</g></svg>
