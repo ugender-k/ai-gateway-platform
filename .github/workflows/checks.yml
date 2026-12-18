@@ -29,3 +29,4 @@ jobs:
           trap 'docker compose down' EXIT
           docker compose up --build --wait --wait-timeout 90
           uv run --locked python tests/smoke/sdk_smoke.py
+          uv run --locked python tests/smoke/container_rollout.py

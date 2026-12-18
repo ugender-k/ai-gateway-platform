@@ -33,3 +33,16 @@ These tests exercise same-version process replacement and shared budget state.
 They do not cover load balancer deregistration, a new binary, container
 orchestration, distributed PostgreSQL failover or recovery of unknown usage.
 The separate PostgreSQL smoke exercises a disposable database in CI.
+
+## Container replacement in CI
+
+After Compose builds the mock stack, the Local HTTP smoke step runs
+`uv run --locked python tests/smoke/container_rollout.py` with the same
+temporary GATEWAY_KEY. It uses the built gateway image on a separate random
+Docker network with ephemeral loopback ports. The test starts a delayed
+mock and two replicas, sends SIGTERM during streaming, checks that the
+peer serves a completion before the old process exits, and requires the
+terminal stream event. It then starts a fresh replica and verifies it again
+after killing its peer. Cleanup targets only the test containers and network.
+This checks a single-key, same-image replacement. The shared-budget test
+above separately exercises the ledger.
