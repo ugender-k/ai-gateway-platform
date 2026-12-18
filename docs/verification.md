@@ -1,6 +1,6 @@
 # Verification scope
 
-The default deployment uses local mock inference. The optional accounting and monitoring stacks require separate startup. Local checks and hosted CI cover different configurations. Production load and the independent GPU evaluation remain unverified.
+The default deployment uses local mock inference. The optional accounting and monitoring stacks require separate startup. Local checks and hosted CI cover different configurations. The local latency measurements exclude model inference on a GPU.
 
 | Check | Evidence | Limits |
 |---|---|---|
@@ -12,6 +12,6 @@ The default deployment uses local mock inference. The optional accounting and mo
 | Routing | [Paired evidence and simulated replay](../research/results.md) | No demonstrated GPU savings or quality guarantee |
 | Sustained arrivals | 60,000 successful pairs across five trials, 3.556 ms median paired P95 | Local mock, single key, static route |
 | Container replacement | [CI on PR #7](https://github.com/ugender-k/ai-gateway-platform/pull/7) verified stream drain, peer service and replacement | Same image, separate process tests for shared accounting |
-| Agent | Scripted issue selection, invalid proposals and denied reads | [Real model validation pending](guides/gpu-results.md) |
+| Agent | Scripted issue selection, invalid proposals and denied reads | Scripted inputs test tool enforcement. They do not measure model accuracy. |
 
 Run the [developer checks](../README.md#developer-checks) first. See the [CI workflow](../.github/workflows/checks.yml) for integration commands and dependencies. Use a disposable local environment for the Compose checks. See [profiling](guides/profiling.md) for the separate GPU workflow.

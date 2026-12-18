@@ -24,7 +24,7 @@ Fit a regularized logistic model per deployment using expanded-v1 normalized suc
 
 Lower is better. ECE uses ten equal-width probability bins, left-inclusive with 1 in the last bin. The scaled 7B predictions put 238 of 240 observations in the top bin, so low ECE alone says little about discrimination. [Aggregate output](figures/predictive.json) includes bin counts, means and observed rates.
 
-## Reproduction and next evidence
+## Reproduction and limitations
 
 Run from the repository root with the original paired archive and exact private manifest. Use a fresh output filename.
 

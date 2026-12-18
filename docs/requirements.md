@@ -12,4 +12,4 @@ Fixed model selection forces each application to manage provider differences, fa
 
 A caller can distinguish policy rejection, upstream failure and incomplete output. Operators can attribute attempts without retaining content. Researchers report coverage alongside quality and cost. A failed performance hypothesis is an acceptable finding. Silent constraint relaxation, unaccounted duplicate spend and cross-tenant data exposure are unacceptable.
 
-See [measurement rules](guides/benchmarking.md) and [roadmap](roadmap.md).
+See [measurement rules](guides/benchmarking.md) and [verification scope](verification.md).

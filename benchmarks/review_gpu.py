@@ -223,6 +223,11 @@ def review(path, kit):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    parser.add_argument("--kit", type=Path, default=Path(".cache/final-eval/gpu-eval"))
+    parser.add_argument(
+        "--kit",
+        type=Path,
+        required=True,
+        help="Directory containing the matching evaluation kit",
+    )
     args = parser.parse_args()
     print(json.dumps(review(args.archive, args.kit), indent=2, allow_nan=False))

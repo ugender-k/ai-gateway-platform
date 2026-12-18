@@ -61,6 +61,6 @@ Neither experiment establishes multi-host failover.
 
 See the [results register](results.md) for raw artifact identifiers, failure
 counts and interval methods. The [protocol](../docs/guides/benchmarking.md)
-describes reproduction. The [independent GPU review](../docs/guides/gpu-results.md)
-will cover the frozen policy, agent proposals and real inference timing.
-No new GPU results are included here.
+describes reproduction. The routing comparison uses the pilot dataset.
+It does not establish savings on an independent workload. The agent tests
+use scripted proposals, and the latency trials use mock inference.

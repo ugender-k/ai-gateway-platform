@@ -2,7 +2,7 @@
 
 **Route intelligently. Measure everything. Fail safely.**
 
-[Interactive benchmarks and recorded demo](https://ugender-k.github.io/ai-gateway-platform/) · [Portfolio build guide](docs/guides/portfolio.md)
+[Interactive benchmarks and recorded demo](https://ugender-k.github.io/ai-gateway-platform/)
 
 [![Gateway checks](https://github.com/ugender-k/ai-gateway-platform/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/ugender-k/ai-gateway-platform/actions/workflows/checks.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)](pyproject.toml)
@@ -11,7 +11,7 @@
 
 An OpenAI-compatible Python gateway for self-hosted inference. Stream chat completions, enforce shared token budgets across replicas and trace a request from admission through usage settlement.
 
-[Engineering report](research/technical_report.md) · [Verification](docs/verification.md) · [Release candidate](docs/release.md) · [MIT license](LICENSE)
+[Engineering report](research/technical_report.md) · [Verification](docs/verification.md) · [MIT license](LICENSE)
 
 ## Measured results
 
@@ -112,7 +112,7 @@ These commands install locked dependencies, check formatting and types, run the 
 
 ## Engineering guide
 
-- [Requirements](docs/requirements.md) · [Architecture and decisions](docs/architecture/overview.md) · [Roadmap](docs/roadmap.md) · [Verification](docs/verification.md)
+- [Requirements](docs/requirements.md) · [Architecture and decisions](docs/architecture/overview.md) · [Verification](docs/verification.md)
 - [Request lifecycle](docs/architecture/system_design.md) · [API](docs/api_design.md) · [Routing](docs/design/routing_strategies.md) · [Reliability](docs/design/reliability.md) · [Security](docs/design/security.md)
 - [Storage](docs/architecture/database_design.md) · [Events](docs/architecture/event_schema.md) · [Observability](docs/guides/observability.md) · [Deployment](docs/guides/deployment.md) · [Benchmarking](docs/guides/benchmarking.md)
 

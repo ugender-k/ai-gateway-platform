@@ -17,4 +17,4 @@ Reviewed on 16 December 2026. These are design references. No published result h
 | [Dynamic LLM Routers are Often Misguided](https://arxiv.org/abs/2610.02762) | Test the incremental value of selection against matched-cost random mixtures |
 | [Li et al.](https://arxiv.org/abs/1003.0146) | Consider contextual exploration only with logged actions and feedback assumptions |
 
-The planned contribution is a controlled comparison of routing under measured self-hosted resource demand, eligibility constraints and failures. Prior work motivates the methods. The contribution remains to be evaluated.
+The pilot compares routing policies on paired model outputs. Its simulated costs cannot establish how routing changes resource demand under concurrent inference. See the [technical report](technical_report.md) for the experimental design and limits.
