@@ -55,6 +55,7 @@ Solid inference paths begin locally. Shared accounting and monitoring are option
 - [ADR-010 · Quota and ledger separation](../adr/010-quota-and-ledger-separation.md)
 - [ADR-011 · Event delivery](../adr/011-event-delivery.md)
 - [ADR-012 · Offline response matrix](../adr/012-offline-response-matrix.md)
+- [ADR-013 · Controlled agent](../adr/013-controlled-agent.md)
 
 ## Implementation
 

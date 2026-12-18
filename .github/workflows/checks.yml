@@ -11,6 +11,8 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: make setup
       - run: make check
+      - name: Controlled agent
+        run: uv run --locked --group agent pytest -q tests/integration/test_controlled_agent.py
       - run: make smoke
       - name: Observability incident
         run: bash tests/smoke/observability_smoke.sh
