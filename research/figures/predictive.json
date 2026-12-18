@@ -1,0 +1,195 @@
+{
+  "archive_sha256": "f819e247fa7deb7bd8ee4e6189678aded910a9430b1f6a4fd1dd4efe13f55cbc",
+  "artifact_sha256": "d0a3131351a6a6383f445f9f0c257206a99743c33b9b395243ed00400f98c848",
+  "version": "prompt-logit-v1",
+  "evaluation_n": 240,
+  "floor": 0.9,
+  "margin": 0.02,
+  "scores": {
+    "predictive": {
+      "admitted": 240,
+      "valid": 240,
+      "small": 76,
+      "strict": 215,
+      "normalized": 219,
+      "delta_pp": -2.083,
+      "tokens": 19533,
+      "p95_ms": 4564.69,
+      "simulated_units": 404,
+      "paired_95_pp": [
+        -4.167,
+        -0.417
+      ]
+    },
+    "large": {
+      "admitted": 240,
+      "valid": 240,
+      "small": 0,
+      "strict": 155,
+      "normalized": 224,
+      "delta_pp": 0.0,
+      "tokens": 19533,
+      "p95_ms": 4564.69,
+      "simulated_units": 480,
+      "paired_95_pp": [
+        0.0,
+        0.0
+      ]
+    },
+    "matched": {
+      "admitted": 240,
+      "valid": 240,
+      "small": 76,
+      "strict": 146,
+      "normalized": 196,
+      "delta_pp": -11.667,
+      "tokens": 19750,
+      "p95_ms": 4795.74,
+      "simulated_units": 404,
+      "paired_95_pp": [
+        -15.417,
+        -7.917
+      ]
+    }
+  },
+  "tasks": {
+    "addition": {
+      "n": 40,
+      "small": 0,
+      "correct": 40,
+      "reference": 40
+    },
+    "comparison": {
+      "n": 40,
+      "small": 0,
+      "correct": 40,
+      "reference": 40
+    },
+    "gsm8k": {
+      "n": 80,
+      "small": 0,
+      "correct": 69,
+      "reference": 69
+    },
+    "sst2": {
+      "n": 80,
+      "small": 76,
+      "correct": 70,
+      "reference": 75
+    }
+  },
+  "calibration": {
+    "small": {
+      "raw": {
+        "brier": 0.08769,
+        "ece": 0.05124,
+        "bins": [
+          {
+            "lower": 0.0,
+            "count": 75,
+            "mean": 0.02643,
+            "observed": 0.01333
+          },
+          {
+            "lower": 0.1,
+            "count": 5,
+            "mean": 0.13448,
+            "observed": 0.0
+          },
+          {
+            "lower": 0.7,
+            "count": 80,
+            "mean": 0.74059,
+            "observed": 0.8375
+          },
+          {
+            "lower": 0.8,
+            "count": 31,
+            "mean": 0.88896,
+            "observed": 0.90323
+          },
+          {
+            "lower": 0.9,
+            "count": 49,
+            "mean": 0.90712,
+            "observed": 0.85714
+          }
+        ]
+      },
+      "scaled": {
+        "brier": 0.08699,
+        "ece": 0.0502,
+        "bins": [
+          {
+            "lower": 0.0,
+            "count": 80,
+            "mean": 0.01077,
+            "observed": 0.0125
+          },
+          {
+            "lower": 0.7,
+            "count": 80,
+            "mean": 0.7537,
+            "observed": 0.8375
+          },
+          {
+            "lower": 0.8,
+            "count": 3,
+            "mean": 0.8959,
+            "observed": 1.0
+          },
+          {
+            "lower": 0.9,
+            "count": 77,
+            "mean": 0.93369,
+            "observed": 0.87013
+          }
+        ]
+      }
+    },
+    "large": {
+      "raw": {
+        "brier": 0.0621,
+        "ece": 0.03593,
+        "bins": [
+          {
+            "lower": 0.8,
+            "count": 194,
+            "mean": 0.8838,
+            "observed": 0.92784
+          },
+          {
+            "lower": 0.9,
+            "count": 46,
+            "mean": 0.95824,
+            "observed": 0.95652
+          }
+        ]
+      },
+      "scaled": {
+        "brier": 0.06114,
+        "ece": 0.00204,
+        "bins": [
+          {
+            "lower": 0.8,
+            "count": 2,
+            "mean": 0.89857,
+            "observed": 1.0
+          },
+          {
+            "lower": 0.9,
+            "count": 238,
+            "mean": 0.93398,
+            "observed": 0.93277
+          }
+        ]
+      }
+    }
+  },
+  "splits": [
+    240,
+    60,
+    60,
+    240
+  ]
+}
