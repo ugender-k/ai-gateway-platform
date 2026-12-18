@@ -3,7 +3,12 @@
 set -euo pipefail
 umask 077
 here="$(cd "$(dirname "$0")" && pwd)"
-case "${1:-}" in
+action="${1:-}"
+mode=capacity
+case "$action" in
+  queue16-*|queue32-*) mode="${action%%-*}"; action="${action#*-}" ;;
+esac
+case "$action" in
   small|large)
     if [[ $EUID == 0 && -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]]; then
       echo "Run as your normal user. The launcher handles Docker sudo." >&2
@@ -14,9 +19,9 @@ case "${1:-}" in
     : "${MODEL:?}" "${PROFILE_API_KEY:?}" "${PORT:?}" "${REVISION:?}" "${TOKENIZER:?}" "${SERVING:?}"
     ;;
   compare) ;;
-  *) echo "Usage: bash vllm-capacity.sh small|large|compare [directory]" >&2; exit 2 ;;
+  *) echo "Usage: bash vllm-capacity.sh [queue16-|queue32-]small|large|compare [directory]" >&2; exit 2 ;;
 esac
-python3 -u - "$1" "${2:-vm-capacity}" <<'PY'
+python3 -u - "$action" "${2:-vm-$mode}" "$mode" <<'PY'
 import hashlib
 import http.client
 import json
@@ -39,10 +44,13 @@ MODELS = {
     "small": "Qwen/Qwen2.5-1.5B-Instruct-AWQ",
     "large": "Qwen/Qwen2.5-7B-Instruct-AWQ",
 }
-SLOTS = (1, 2, 4, 8, 16)
-LENGTHS = (128, 512)
+MODE = sys.argv[3] if __name__ == "__main__" else "capacity"
+QUEUE = MODE in ("queue16", "queue32")
+VERSION = MODE + "-v1"
+SLOTS = (8, 16, 32) if QUEUE else (1, 2, 4, 8, 16)
+LENGTHS = (512,) if QUEUE else (128, 512)
 REPEATS = 3
-N = 16
+N = 96 if QUEUE else 16
 METRICS = {
     "num_requests_running": "running",
     "num_requests_waiting": "waiting",
@@ -304,7 +312,9 @@ def metadata(size):
     env = os.environ
     if env["MODEL"] != MODELS[size]:
         raise SystemExit("Wrong model")
-    if not re.search(r";seqs=(4|16);", env["SERVING"]):
+    if QUEUE and f";seqs={MODE[5:]};" not in env["SERVING"]:
+        raise SystemExit("Wrong server sequence limit for " + MODE)
+    if not QUEUE and not re.search(r";seqs=(4|16);", env["SERVING"]):
         raise SystemExit("Expected 16 slots or 4-slot control")
     try:
         device = gpu_query("name,driver_version,memory.total")
@@ -318,7 +328,7 @@ def metadata(size):
         "device": device,
         "system": platform.system(),
         "python": platform.python_version(),
-        "version": "capacity-v1",
+        "version": VERSION,
         "seed": 1729,
         "temperature": 0,
         "ignore_eos": True,
@@ -327,7 +337,7 @@ def metadata(size):
 
 def verify(run, size):
     meta = run["meta"]
-    if meta["model"] != MODELS[size] or meta["version"] != "capacity-v1":
+    if meta["model"] != MODELS[size] or meta["version"] != VERSION:
         raise SystemExit("Profile mismatch")
     specs = list(plan())
     if len(run["windows"]) > len(specs):
@@ -439,7 +449,7 @@ def compare(root):
     ):
         if runs["small"]["meta"][key] != runs["large"]["meta"][key]:
             raise SystemExit("Different profiles: " + key)
-    path = root / "capacity-results.zip"
+    path = root / (MODE + "-results.zip")
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for size, run in runs.items():
             z.writestr(size + ".json", json.dumps(run))
@@ -448,7 +458,7 @@ def compare(root):
 
 
 if __name__ == "__main__":
-    action, folder = sys.argv[1:]
+    action, folder = sys.argv[1:3]
     if action == "compare":
         compare(Path(folder))
     else:

@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from benchmarks.capacity import audit, figure
+
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts/vllm-capacity.sh"
 
 
@@ -116,7 +118,7 @@ def test_capacity_pair(tmp_path):
         env = dict(
             os.environ,
             PATH=str(tmp_path) + os.pathsep + os.environ["PATH"],
-            FAKE=ns["MODELS"].get(action, ""),
+            FAKE=ns["MODELS"].get(action.split("-")[-1], ""),
             LIMIT=str(limit),
         )
         env.pop("SUDO_USER", None)
@@ -160,6 +162,37 @@ def test_capacity_pair(tmp_path):
                     assert condition["median_tokens_per_second"] > 0
                     assert len(condition["trials"]) == 3
                     assert all(t["preemptions"] == 0 for t in condition["trials"])
+        result = audit(root / "capacity-results.zip")
+        assert len(result["models"]["small"]["conditions"]) == 10
+        assert "512" in figure(result)
+        with (
+            zipfile.ZipFile(tmp_path / "bad.zip", "w") as out,
+            zipfile.ZipFile(root / "capacity-results.zip") as source,
+        ):
+            for name in source.namelist():
+                data = source.read(name)
+                if name == "small.json":
+                    damaged = json.loads(data)
+                    damaged["windows"][0]["workload"] = "invalid"
+                    data = json.dumps(damaged)
+                out.writestr(name, data)
+        with pytest.raises(ValueError, match="prompt hash"):
+            audit(tmp_path / "bad.zip")
+        assert call("queue32-small", check=False).returncode
+        call("queue16-small")
+        call("queue16-large")
+        call("queue16-compare")
+        with zipfile.ZipFile(tmp_path / "vm-queue16" / "queue16-results.zip") as z:
+            queue = json.loads(z.read("small.json"))
+            assert len(queue["windows"]) == 9
+            assert {w["workers"] for w in queue["windows"]} == {8, 16, 32}
+            assert all(
+                len(w["rows"]) == 96 and w["cap"] == 512 for w in queue["windows"]
+            )
+        assert (
+            audit(tmp_path / "vm-queue16" / "queue16-results.zip")["protocol"]
+            == "queue16-v1"
+        )
         raw["windows"][0]["workers"] = 99
         path.write_text(json.dumps(raw))
         assert call("compare", check=False).returncode

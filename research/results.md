@@ -62,3 +62,7 @@ The smaller model alone passed addition-099 and addition-111. Both missed additi
 comparison-check.json matched the small model revision, manifest, 100 comparison IDs and labels. The rerun yielded zero strict matches, 71 format-only misses and 29 wrong labels. After limited normalization, all 37 no cases and only 34 of 63 yes cases were correct. Every wrong label was no. These are rerun observations, not a retrospective correction. Combining rerun comparisons with original addition would yield 159/200 under mixed scoring. Keep original strict results intact.
 
 Mean client latency was 67.537 ms for 1.5B versus 67.385 ms for 7B. On addition alone the means were 86.484 and 85.997 ms. No demonstrated mean latency benefit from sending addition to 1.5B. Keep 7B as reference. GPU demand remains unknown.
+
+## Direct inference capacity
+
+See the [16-slot capacity sweep](capacity.md) for the paired fixed-length throughput, latency and queue measurements.
