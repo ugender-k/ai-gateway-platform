@@ -1,7 +1,7 @@
 # MeterLatch portfolio
 
 The [site](https://ugender-k.github.io/ai-gateway-platform/) runs entirely
-in the browser. Open `portfolio/index.html` directly or serve the six files
+in the browser. Open `portfolio/index.html` directly or serve the static files
 in that directory. There is no backend, analytics integration or live
 inference endpoint. The visual template follows the author's
 [LLM Serving Platform](https://ugender-k.github.io/llm-serving-platform/).

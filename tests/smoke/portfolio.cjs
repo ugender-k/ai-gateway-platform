@@ -43,14 +43,30 @@ const { pathToFileURL } = require("node:url");
       assert.match(await text("ledger"), /Nine/);
       await page.selectOption("#incident", { index: 2 });
       assert.match(await text("incidentResult"), /503/);
-      await page.locator("iframe").scrollIntoViewIfNeeded();
-      const frame = page.frameLocator("iframe");
-      await frame.locator("#play").click();
-      await frame.locator("#end").click();
-      assert.match(
-        await frame.locator("#output").textContent(),
-        /All four checks passed/,
-      );
+      const card = page.locator("terminal-replay");
+      const first = card.locator("#output > :first-child");
+      const last = card.locator("#output > :last-child");
+      const button = card.locator("#play");
+      const bounds = await card.boundingBox();
+      const link = await page.locator("#demo > a").boundingBox();
+      const gap = link.y - bounds.y - bounds.height;
+      assert.ok(gap >= 0 && gap <= 12);
+      await button.click();
+      await last.waitFor({ state: "hidden" });
+      await first.waitFor({ state: "visible" });
+      await button.click();
+      assert.equal(await button.innerText(), "Play");
+      assert.equal((await card.boundingBox()).height, bounds.height);
+      await button.click();
+      assert.equal(await button.innerText(), "Pause");
+      await card.locator("#end").click();
+      assert.match(await last.innerText(), /All four checks passed/);
+      assert.equal(await last.isVisible(), true);
+      await page.locator("#demo > a").click();
+      await button.click();
+      await last.waitFor({ state: "hidden" });
+      await first.waitFor({ state: "visible" });
+      await page.goBack();
       assert.equal(await page.locator("math").count(), 4);
       assert.ok(
         await page.evaluate(
