@@ -66,3 +66,7 @@ Mean client latency was 67.537 ms for 1.5B versus 67.385 ms for 7B. On addition 
 ## Direct inference capacity
 
 See the [16-slot capacity sweep](capacity.md) for the paired fixed-length throughput, latency and queue measurements.
+
+## Adaptive routing replay
+
+[Eight policies on the paired VM pilot](adaptive.md) compare normalized outcomes, measured output tokens and simulated prices. Neither candidate cleared the proposed quality criterion.
