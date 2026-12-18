@@ -29,3 +29,7 @@ capacity-results.zip
 vm-queue*/
 queue16-results.zip
 queue32-results.zip
+
+# Private evaluation exchange
+gpu-results.zip
+gpu-eval.zip

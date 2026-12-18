@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MeterLatch · An AI inference gateway by Ugendar Kethavath</title>
+    <meta
+      name="description"
+      content="Explore an OpenAI-compatible gateway through paired latency trials, Qwen model routing, distributed budgets and a recorded replica failure."
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="mark.svg" />
+  </head>
+  <body>
+    <header>
+      <b>Ugendar Kethavath</b>
+      <nav>
+        <a href="#route">Routing</a><a href="#latency">Results</a
+        ><a href="#demo">Demo</a
+        ><a href="https://github.com/ugender-k/ai-gateway-platform">GitHub</a>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <small>Applied AI &nbsp; / &nbsp; Inference infrastructure</small>
+        <h1>MeterLatch</h1>
+        <strong>Route intelligently. Measure everything. Fail safely.</strong>
+        <p>
+          An OpenAI-compatible gateway for self-hosted language models. I built
+          it to answer two questions. How much time does a gateway add? Can a
+          smaller model take work off a larger one without sacrificing quality?
+        </p>
+        <a class="cta" href="#demo">Watch the failure replay ↓</a>
+        <a href="#design">Explore the architecture</a>
+      </div>
+      <div class="numbers">
+        <a href="#latency"
+          ><b>3.556 ms</b>Median trial P95 of paired differences</a
+        >
+        <a href="#latency"
+          ><b>120,000</b>Measured calls across both mock paths</a
+        >
+        <a href="#budget"><b>1 of 20</b>Requests dispatched in a budget race</a>
+        <a href="#quality"
+          ><b>−2.083 pp</b>Routing quality change in the pilot</a
+        >
+      </div>
+      <section id="design">
+        <small>01 / Architecture</small>
+        <h2>Follow a request</h2>
+        <p>
+          A single client call can trigger multiple attempts. Each attempt needs
+          permission and a budget. After streaming starts, the gateway cannot
+          silently restart the answer.
+        </p>
+        <div class="path" id="path"></div>
+        <div class="panel" id="component" aria-live="polite"></div>
+        <details>
+          <summary>What runs by default?</summary>
+          Static routing, single-key authentication and a mock provider. Redis,
+          PostgreSQL, Kafka, monitoring and text screening are optional. The
+          predictor below runs offline.
+        </details>
+      </section>
+      <section id="route">
+        <small>02 / Optimization · simulation</small>
+        <h2>Which model can serve the request?</h2>
+        <p>
+          Choose the cheapest available model that meets every limit. Tighten
+          the constraints until neither qualifies.
+        </p>
+        <div class="panel">
+          <div class="controls">
+            <label
+              >Minimum quality <output id="qv"></output
+              ><input type="range" min="70" max="100" value="90" id="q"
+            /></label>
+            <label
+              >P95 ceiling <output id="lv"></output
+              ><input
+                type="range"
+                min="100"
+                max="1500"
+                step="50"
+                value="1000"
+                id="l"
+            /></label>
+            <label
+              >Budget
+              <select id="cost">
+                <option value="2">2 units</option>
+                <option value="1">1 unit</option>
+              </select></label
+            >
+          </div>
+          <div class="controls">
+            <label
+              ><input type="checkbox" checked id="sm" /> 1.5B available</label
+            ><label
+              ><input type="checkbox" checked id="lg" /> 7B available</label
+            >
+          </div>
+          <div id="decision" aria-live="polite"></div>
+        </div>
+        <details>
+          <summary>Optimization model and assumptions</summary>
+          <!-- prettier-ignore -->
+          <div class="eq"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>min</mi><mo>⁡</mo></mrow><mi>π</mi></msub><mtext>  </mtext><mi mathvariant="double-struck">E</mi><mo stretchy="false">[</mo><mi>C</mi><mo stretchy="false">(</mo><mi>π</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo separator="true">,</mo><mi>x</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo><mspace width="1em"/><mi mathvariant="double-struck">E</mi><mo stretchy="false">[</mo><mi>Q</mi><mo stretchy="false">]</mo><mo>≥</mo><msub><mi>Q</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo separator="true">,</mo><mtext>  </mtext><msub><mi>P</mi><mn>95</mn></msub><mo stretchy="false">(</mo><mi>L</mi><mo stretchy="false">)</mo><mo>≤</mo><msub><mi>L</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo separator="true">,</mo><mtext>  </mtext><mi>R</mi><mo>≥</mo><msub><mi>R</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo separator="true">,</mo><mtext>  </mtext><msub><mi>C</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>≤</mo><mi>B</mi></mrow><annotation encoding="application/x-tex">\min_{\pi}\; \mathbb E[C(\pi(x),x)] \quad \mathbb E[Q]\ge Q_{min},\; P_{95}(L)\le L_{max},\; R\ge R_{min},\; C_{total}\le B</annotation></semantics></math></span></div>
+          <p>
+            Minimize expected resource cost across the traffic mix under
+            quality, tail latency, reliability and total budget constraints.
+            Availability and capability filter candidates first. This simplified
+            example uses illustrative per-model scores and prices, assumes both
+            models are capable and reliable, and solves one request at a time.
+            It cannot guarantee fleet-wide P95.
+          </p>
+        </details>
+      </section>
+      <section id="predict">
+        <small>03 / Frozen predictor · synthetic prompts</small>
+        <h2>Estimate quality before generation</h2>
+        <label
+          >Example
+          <select id="example">
+            <option>Sentiment</option>
+            <option>Addition</option>
+            <option>Word problem</option>
+          </select></label
+        >
+        <blockquote id="prompt"></blockquote>
+        <div id="prob"></div>
+        <label
+          >Small-model success floor <output id="floorLabel"></output
+          ><input id="floor" type="range" min="80" max="100" value="90"
+        /></label>
+        <p id="choice" aria-live="polite"></p>
+        <details>
+          <summary>Features and calibration</summary>
+          <!-- prettier-ignore -->
+          <div class="eq"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>Q</mi><mo>^</mo></mover><mi>m</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mi>σ</mi><mo stretchy="false">(</mo><msub><mi>a</mi><mi>m</mi></msub><mo>+</mo><msub><mi>b</mi><mi>m</mi></msub><msubsup><mi>w</mi><mi>m</mi><mi>T</mi></msubsup><mi>ϕ</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1em"/><mi>σ</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>z</mi></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">\hat Q_m(x)=\sigma(a_m+b_m w_m^T\phi(x)),\quad\sigma(z)=\frac{1}{1+e^{-z}}</annotation></semantics></math></span></div>
+          <p id="features"></p>
+          <p>
+            Each model gets a separate logistic predictor. A fitted intercept
+            and slope rescale the logit. On the 240-case evaluation split,
+            calibration reduced Brier score from 0.08769 to 0.08699 for 1.5B and
+            0.06210 to 0.06114 for 7B. Lower is better. The 7B expected
+            calibration error fell from 0.03593 to 0.00204, but 238 predictions
+            fell in the highest bin. Low error alone cannot establish
+            discrimination.
+          </p>
+          <a data-doc="research/predictive.md">Read the predictor study ↗</a>
+        </details>
+      </section>
+      <section id="quality">
+        <small>04 / Offline evaluation · Qwen2.5 AWQ</small>
+        <h2>Why the route stayed static</h2>
+        <p>
+          In a held-out set of 240 prompts, the predictor sent 76 sentiment
+          requests to 1.5B. The 7B baseline answered five more questions
+          correctly.
+        </p>
+        <div id="policies"></div>
+        <aside>
+          <b>The predictor missed the quality target.</b> Both policies
+          generated 19,533 output tokens. The 15.83% discount comes from
+          simulated prices of one and two units per request. GPU savings remain
+          unproven.
+        </aside>
+        <details open>
+          <summary>How close was the decision?</summary>
+          <!-- prettier-ignore -->
+          <div class="eq"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>Q</mi><mo>=</mo><mn>100</mn><mo>×</mo><mfrac><mrow><mn>219</mn><mo>−</mo><mn>224</mn></mrow><mn>240</mn></mfrac><mo>=</mo><mo>−</mo><mn>2.083</mn><mtext>  </mtext><mtext>pp</mtext></mrow><annotation encoding="application/x-tex">\Delta Q=100\times\frac{219-224}{240}=-2.083\;\text{pp}</annotation></semantics></math></span></div>
+          <label
+            >Allowed loss <output id="marginLabel"></output
+            ><input
+              type="range"
+              min="0"
+              max="5"
+              step=".1"
+              value="2"
+              id="margin"
+          /></label>
+          <div id="interval" aria-live="polite"></div>
+          <p>
+            The original margin was 2 percentage points. The descriptive paired
+            interval resamples within tasks 5,000 times. Moving the threshold
+            illustrates sensitivity and leaves the original decision unchanged.
+          </p>
+        </details>
+        <details>
+          <summary>Break down the 240 cases by task</summary>
+          <div id="tasks"></div>
+          <p>
+            The full 600-case pilot used 240 training, 60 calibration, 60
+            threshold selection and 240 evaluation prompts. The random control
+            uses the same number of small calls.
+          </p>
+        </details>
+      </section>
+      <section id="latency">
+        <small>05 / Local mock · sustained arrivals</small>
+        <h2>How much time did the gateway add?</h2>
+        <p>
+          Two paths each received 40 requests per second. All 60,000 pairs
+          completed across five trials. The median trial P95 of the paired
+          differences was <b>3.556 ms</b>.
+        </p>
+        <label
+          >Trial
+          <select id="trial">
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+            <option>4</option>
+            <option>5</option>
+          </select></label
+        >
+        <div id="times"></div>
+        <div id="trials"></div>
+        <details>
+          <summary>Why pair the requests?</summary>
+          For each scheduled arrival, subtract direct elapsed time from gateway
+          elapsed time, then take P95. Subtracting the two marginal P95s would
+          answer a different question. Fresh processes shared a single host.
+          Each trial used a 60-second warm-up, five measured minutes and a 250
+          ms mock delay. Single-key mode excludes shared accounting and GPU
+          inference.
+        </details>
+      </section>
+      <section id="burst">
+        <small>06 / Overload · loopback</small>
+        <h2>Would you rather wait or retry?</h2>
+        <p>
+          Explore five bursts at each offered width. Only successful requests
+          contribute to the latency bars.
+        </p>
+        <div class="controls">
+          <label
+            >Offered requests
+            <select id="width">
+              <option>1</option>
+              <option>10</option>
+              <option>50</option>
+              <option>100</option>
+              <option>250</option>
+              <option>500</option>
+              <option selected>1000</option>
+            </select></label
+          ><label><input type="checkbox" id="stream" /> Streaming</label>
+        </div>
+        <div id="bursts"></div>
+        <h3>Separate queue experiment · 1,000 requests per burst</h3>
+        <div id="queues"></div>
+        <aside>
+          Adding waiting slots increased completions and pushed the median
+          successful batch P95 close to five seconds. I kept the default at 64
+          active and 64 waiting.
+        </aside>
+        <details>
+          <summary>How to read the failure counts</summary>
+          Each row counts all five bursts. HTTP 503 denotes overload in these
+          runs. Transport failures include connection and read errors. Same-host
+          scheduling changes how many calls arrive together, so the two
+          experiments have different baselines. The cache and screening
+          comparisons are available at 10 buffered requests only.
+        </details>
+      </section>
+      <section id="gpu">
+        <small>07 / GPU · measured on NVIDIA L40-16Q</small>
+        <h2>How far did batching scale?</h2>
+        <p>
+          16 GB VRAM · vLLM 0.31.0 · Qwen2.5 Instruct AWQ. Each model ran
+          separately on the same GPU profile.
+        </p>
+        <div class="controls">
+          <label
+            >Workers
+            <select id="workers">
+              <option>1</option>
+              <option>2</option>
+              <option>4</option>
+              <option>8</option>
+              <option selected>16</option>
+            </select></label
+          ><label
+            >Output tokens
+            <select id="cap">
+              <option>128</option>
+              <option selected>512</option>
+            </select></label
+          >
+        </div>
+        <div id="capacity"></div>
+        <h3>What if the scheduler admits more sequences?</h3>
+        <div class="controls">
+          <label
+            >Model
+            <select id="model">
+              <option value="large">7B</option>
+              <option value="small">1.5B</option>
+            </select></label
+          ><label
+            >Workers
+            <select id="load">
+              <option>8</option>
+              <option>16</option>
+              <option selected>32</option>
+            </select></label
+          >
+        </div>
+        <div id="slots"></div>
+        <details>
+          <summary>Measurement limits</summary>
+          Bars show medians over three trials per setting. The initial sweep
+          ended before throughput reached a plateau. The second experiment
+          varies scheduler slots under a separate workload. Neither establishes
+          sustainable production capacity.
+          <a data-doc="research/capacity.md">Protocol and trial ranges ↗</a>
+        </details>
+        <div id="holdout" hidden></div>
+      </section>
+      <section id="budget">
+        <small>08 / Distributed accounting · simulation</small>
+        <h2>Can replicas overspend?</h2>
+        <p>
+          Two replicas compete for a ten-token budget. Each request needs a
+          reservation for ten tokens. Try settling one token or crashing the
+          worker after dispatch.
+        </p>
+        <div class="panel">
+          <!-- prettier-ignore -->
+          <div class="eq"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>+</mo><mi>H</mi><mo>≤</mo><mi>B</mi><mo separator="true">,</mo><mspace width="1em"/><msup><mi>S</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo>=</mo><mi>S</mi><mo>+</mo><mi>u</mi><mo separator="true">,</mo><mspace width="1em"/><msup><mi>H</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup><mo>=</mo><mi>H</mi><mo>−</mo><mi>r</mi></mrow><annotation encoding="application/x-tex">S+H\le B,\quad S^{\prime}=S+u,\quad H^{\prime}=H-r</annotation></semantics></math></span></div>
+          <div id="ledger" aria-live="polite"></div>
+          <div class="controls" id="actions">
+            <button id="race">Race 20 requests</button
+            ><button id="settle">Settle 1 token</button
+            ><button id="crash">Kill worker</button
+            ><button id="reset">Reset</button>
+          </div>
+        </div>
+        <details>
+          <summary>Why the invariant holds</summary>
+          Spent tokens S plus outstanding holds H cannot exceed budget B. Admit
+          only if S + H + r ≤ B. After confirmed usage u, release reservation r
+          and add u to S. Since 0 ≤ u ≤ r, the total cannot increase at
+          settlement. Redis lease expiry alone cannot establish usage. The SQL
+          hold persists until reconciliation.
+        </details>
+      </section>
+      <section id="failure">
+        <small>09 / Failure handling · recorded observations</small>
+        <h2>What survived a crash?</h2>
+        <label
+          >Incident
+          <select id="incident">
+            <option>Graceful termination</option>
+            <option>Hard kill during streaming</option>
+            <option>Provider outage</option>
+            <option>Duplicate delivery</option>
+          </select></label
+        >
+        <div class="panel" id="incidentResult"></div>
+        <p>
+          Three process-level trials shared SQLite and Redis. A separate Docker
+          check verified peer service during drain and replacement after peer
+          loss.
+          <a data-doc="docs/guides/replica-lifecycle.md"
+            >Reproduce the tests ↗</a
+          >
+        </p>
+      </section>
+      <section id="observe">
+        <small>10 / Observability</small>
+        <h2>Why was the gateway still ready?</h2>
+        <p>
+          The provider died. The gateway returned 503 for inference and 200 for
+          readiness. A readiness probe checks local admission. Operators also
+          need the provider failure rate.
+        </p>
+        <div class="path">
+          <span>HTTP 503</span><span>6 correlated spans</span
+          ><span>1 trace ID</span>
+        </div>
+        <p>
+          A separate injected failure verified trace propagation from gateway to
+          mock and checked that credentials and a private test string stayed out
+          of metrics and traces.
+        </p>
+        <a data-doc="docs/guides/observability.md"
+          >Inspect the Grafana, Prometheus and Jaeger walkthrough ↗</a
+        >
+      </section>
+      <section id="demo">
+        <small>11 / Recorded demo · 16 seconds</small>
+        <h2>Watch a worker disappear</h2>
+        <p>
+          Replay the actual terminal output from the SDK, telemetry, accounting
+          and process checks. Select Replay to start.
+        </p>
+        <terminal-replay></terminal-replay>
+        <a href="replay.html">Open the full recording ↗</a>
+      </section>
+      <section id="reproduce">
+        <small>12 / Reproduction</small>
+        <h2>Run the experiments</h2>
+        <p>
+          On a Unix host with uv, Python 3.12 and Redis installed, run the
+          isolated demo from the repository root.
+        </p>
+        <pre>bash scripts/demo.sh</pre>
+        <nav>
+          <a data-doc="research/technical_report.md">Technical report ↗</a
+          ><a data-doc="research/results.md">Evidence register ↗</a
+          ><a data-doc="docs/guides/benchmarking.md">Benchmark commands ↗</a
+          ><a href="data.js">Chart data</a>
+        </nav>
+      </section>
+    </main>
+    <footer>
+      Ugendar Kethavath ·
+      <a href="https://ugender-k.github.io/llm-serving-platform/"
+        >LLM Serving Platform ↗</a
+      >
+    </footer>
+    <script src="player.js"></script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

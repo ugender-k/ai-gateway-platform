@@ -72,3 +72,10 @@ then reports the median across trials. Inspect both success counts and
 dispatch lag alongside latency. This measures client-visible differences
 including scheduling, HTTP, mock jitter and gateway work. It cannot isolate
 internal gateway processing or establish performance at saturation.
+
+Regenerate the five-trial chart from the original sustained run. The
+renderer requires all 60,000 pairs and the published workload scale.
+
+```bash
+uv run --locked python -m benchmarks.plot_sustained benchmarks/raw_results/sustained-001.jsonl research/figures/sustained.svg
+```

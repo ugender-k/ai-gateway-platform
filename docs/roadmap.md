@@ -1,13 +1,15 @@
-# Roadmap
+# Delivery status
 
-The [verification report](verification.md) lists completed checks and their limits. The default release uses a static route and a local mock. Shared accounting and monitoring are optional.
+| Capability | Verified scope | Remaining evidence |
+|---|---|---|
+| Request handling | Authenticated SDK calls, streaming, deadlines and disconnect recovery | Remote provider cancellation |
+| Shared accounting | Redis admission, SQL reservations, settlement and replay tests | Cross-host failover and reconciliation drills |
+| Model selection | [Offline pilot](../research/predictive.md) and calibrated prompt predictors | [Independent frozen evaluation](guides/gpu-results.md) |
+| Agent | Strict tool validation and synthetic authorization cases | Real proposals on both model sizes |
+| Latency | [Five paired trials](../research/results.md) plus burst and queue comparisons | Direct versus gateway vLLM and saturation under sustained load |
+| Deployment | [Same-image Docker replacement](guides/replica-lifecycle.md) and process-level shared budgets | Version upgrades and orchestrated multi-host deployment |
 
-| Capability | Next evidence needed |
-|---|---|
-| Model routing | Compare paired quality, time to first token and throughput on both GPU profiles. Evaluate against fixed models and a matched-cost random policy. |
-| Predictive selection | Calibrate success estimates on held-out data and report failure coverage and decision latency. |
-| Agent integration | Validate tool schemas, tenant boundaries and task outcomes in isolated runs. |
-| Capacity and reliability | Repeat controlled load and failure experiments with confidence intervals and cache ablations. |
-| Deployment | Demonstrate rolling updates, draining and replica loss under shared limits. |
-
-Review the [measurement protocol](guides/benchmarking.md) and [research limitations](../research/limitations.md) before interpreting performance targets.
+The GPU campaign is on hold. It has no bearing on the local mock demo.
+The [release candidate](release.md) keeps automatic model selection disabled.
+Kubernetes, paid cloud infrastructure, semantic caching and online learning
+remain optional extensions.

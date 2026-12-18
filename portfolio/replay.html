@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>MeterLatch · Failure and recovery demo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #eff3f2;
+      color: #102737;
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1050px;
+      margin: 4vh auto;
+      padding: 0 4%;
+    }
+    h1 {
+      letter-spacing: -0.046em;
+      font-size: clamp(30px, 5vw, 52px);
+      line-height: 1.07;
+      margin: 14px 0;
+    }
+    small {
+      font-weight: 700;
+      color: #146756;
+      letter-spacing: 0.12em;
+    }
+    p {
+      max-width: 76ch;
+    }
+    terminal-replay {
+      display: block;
+      margin-top: 22px;
+    }
+    article {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 24px;
+      margin: 20px 0;
+    }
+    article p {
+      margin: 4px 0;
+      font-size: 15px;
+    }
+    code {
+      font-size: 0.95em;
+    }
+    time {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+  <main>
+    <small>AI GATEWAY &nbsp; / &nbsp; LOCAL DEMONSTRATION</small>
+    <h1>What survives a gateway crash?</h1>
+    <p>
+      A recorded run of four checks on 18 December 2026. Uvicorn processes share
+      a local Redis instance and a temporary SQLite ledger for the accounting
+      checks. The provider is a deterministic mock.
+    </p>
+    <terminal-replay></terminal-replay>
+    <article>
+      <div>
+        <strong>One dispatch</strong>
+        <p>
+          Twenty requests compete for the same budget. Only one obtains enough
+          tokens to reach the provider.
+        </p>
+      </div>
+      <div>
+        <strong>Eight tokens held</strong>
+        <p>
+          A hard kill interrupts the stream before final usage arrives. The next
+          replica keeps the reservation until reconciliation.
+        </p>
+      </div>
+      <div>
+        <strong>Ready during an outage</strong>
+        <p>
+          A healthy gateway can return 503 when its provider dies. Check the
+          upstream error rate alongside readiness.
+        </p>
+      </div>
+    </article>
+    <p>
+      Playback shows captured standard output. Server logs are omitted. Timing
+      reflects this machine and injected delays.
+    </p>
+  </main>
+  <script src="player.js"></script>
+</html>

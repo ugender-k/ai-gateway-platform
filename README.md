@@ -1,4 +1,8 @@
-# AI Gateway & Observability Platform
+# MeterLatch
+
+**Route intelligently. Measure everything. Fail safely.**
+
+[Interactive benchmarks and recorded demo](https://ugender-k.github.io/ai-gateway-platform/) · [Portfolio build guide](docs/guides/portfolio.md)
 
 [![Gateway checks](https://github.com/ugender-k/ai-gateway-platform/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/ugender-k/ai-gateway-platform/actions/workflows/checks.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)](pyproject.toml)
@@ -7,7 +11,32 @@
 
 An OpenAI-compatible Python gateway for self-hosted inference. Stream chat completions, enforce shared token budgets across replicas and trace a request from admission through usage settlement.
 
-**v0.1.0 · Local development release** · [Verification](docs/verification.md) · [MIT license](LICENSE)
+[Engineering report](research/technical_report.md) · [Verification](docs/verification.md) · [Release candidate](docs/release.md) · [MIT license](LICENSE)
+
+## Measured results
+
+| Question | Observation | Boundary |
+|---|---|---|
+| What did the gateway add? | **3.556 ms** median trial P95 of paired elapsed-time differences | 60,000 successful pairs, 40 requests/s per path, local mock |
+| Can replicas exceed a shared budget? | One dispatch from 20 competing requests | Controlled reservation race with a single available reservation |
+| Does the predictor preserve answer quality? | 219/240 normalized matches versus 224/240 for fixed 7B | Offline pilot missed the two-point margin. Static routing remains enabled. |
+
+![Gateway latency by trial](research/figures/sustained.svg)
+
+## Run the failure demo
+
+With uv, Python 3.12, redis-server and redis-cli available on a Unix host,
+run from the repository root.
+
+```bash
+bash scripts/demo.sh
+```
+
+The demo starts isolated processes on loopback. It checks streaming and
+disconnect recovery, correlates a provider failure across traces, races
+two replicas for a shared budget and kills a worker during generation.
+[Download the recorded run](docs/demo.html) and open it locally to replay
+the terminal output. No GPU, Docker daemon or external key is required.
 
 The default Docker Compose stack runs on a CPU with a deterministic mock provider. You can connect a vLLM endpoint, enable [shared accounting](docs/design/accounting.md) or add [monitoring](docs/guides/observability.md) independently.
 
@@ -34,7 +63,7 @@ Dashed edges show optional shared accounting. The outbox lets the gateway record
 
 Can a smaller model serve some requests while preserving quality and reducing GPU demand? The default route stays static and caching is off. The [experimental selector and exact cache](docs/design/routing_strategies.md) have a narrower scope.
 
-On the [600-prompt VM pilot](research/vm_pilot.md), Qwen2.5 7B AWQ scored 553 normalized matches. A task rule matched that score while moving 200 requests to 1.5B. Those requests accounted for only 0.81% of baseline output tokens. GPU savings remain unproven. See the [profiling guide](docs/guides/profiling.md).
+In an exploratory comparison on the full [600-prompt VM pilot](research/vm_pilot.md), Qwen2.5 7B AWQ scored 553 normalized matches. A task rule matched that score while moving 200 requests to 1.5B. Those requests accounted for only 0.81% of baseline output tokens. That comparison reused the full workload. The [held-out routing comparison](research/predictive.md) above uses only the 240 evaluation cases. GPU savings remain unproven. See the [profiling guide](docs/guides/profiling.md).
 
 ## Local mock quick start (single key, no accounting)
 
@@ -69,6 +98,8 @@ uv run --locked python tests/smoke/sdk_smoke.py
 
 Expect O, K, a stop chunk and a final `data: [DONE]`. A truncated stream is incomplete even with HTTP 200. See the [streaming guide](docs/design/streaming.md).
 
+To stop the streaming example, run `docker compose down`.
+
 ## Developer checks
 
 ```sh
@@ -89,4 +120,4 @@ These commands install locked dependencies, check formatting and types, run the 
 
 - [Research questions](research/problem_formulation.md) · [Prior work](research/literature_review.md) · [Mathematical model](research/mathematical_model.md) · [Algorithms](research/routing_algorithms.md)
 - [Datasets](research/datasets.md) · [Experimental design](research/experimental_design.md) · [Metrics](research/evaluation_metrics.md) · [Ablations](research/ablation_studies.md)
-- [Results register](research/results.md) · [Validity limits](research/limitations.md) · [Report plan](research/technical_report.md)
+- [Results register](research/results.md) · [Validity limits](research/limitations.md) · [Technical report](research/technical_report.md)
