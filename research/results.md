@@ -74,3 +74,70 @@ See the [16-slot capacity sweep](capacity.md) for the paired fixed-length throug
 ## Prompt-only predictor
 
 [Calibrated logistic replay](predictive.md) tied the task rule on the pilot. The quality margin remains unmet.
+
+## Loopback burst and lifecycle diagnostics · 18 December 2026
+
+Measured on macOS arm64, Darwin 27.2.0, Python 3.12.12. See the
+[burst protocol](../docs/guides/benchmarking.md) for reproduction. The raw
+records under ignored `benchmarks/raw_results/` include workload hashes,
+start times, revisions, outcomes and per-request elapsed milliseconds.
+No model weights were loaded. The test used one synthetic public ping,
+single-key auth, one local mock and default static dispatch.
+
+### burst-001.jsonl · 1760025
+
+Five passes, 150 batches, 38,320 measured requests across all arms.
+26,152 succeeded, 11,471 returned HTTP 503 and 697 failed at transport
+(693 connect, four read). The server logs recorded 11,471 overload outcomes.
+All measured batches are included. Warm-up requests are excluded.
+
+| Arm and offered batch | HTTP 200 | HTTP 503 | Transport failures | Median successful P95 ms [bootstrap endpoints] |
+|---|---:|---:|---:|---:|
+| Direct 10 | 50 | 0 | 0 | 308 [257, 329] |
+| Gateway 10 | 50 | 0 | 0 | 304 [269, 323] |
+| Input screening 10 | 50 | 0 | 0 | 307 [269, 313] |
+| Exact cache 10 | 50 | 0 | 0 | 44 [16, 314] |
+| Direct 1,000 | 5,000 | 0 | 0 | 904 [873, 930] |
+| Gateway 1,000 | 640 | 4,360 | 0 | 1,053 [1,034, 1,099] |
+| Direct stream 1,000 | 4,705 | 0 | 295 | 963 [825, 982] |
+| Gateway stream 1,000 | 640 | 4,045 | 315 | 1,084 [1,065, 1,116] |
+
+The default 64 active and 64 waiting slots bounded simultaneous work.
+Requests could also arrive after earlier calls completed. At 1,000 offered
+requests, each default gateway batch completed 128. The cache was eligible
+only for repeated public ping and has a 60-second TTL. No hit rate was
+measured. The generator, gateway and upstream shared a host. Other local
+test processes overlapped some passes. Connection failures on both paths,
+non-monotonic timings and broad intervals preclude attributing the latency
+difference to gateway processing. This diagnostic cannot verify sustained
+capacity, the 20 ms processing target or production cache savings.
+
+### lifecycle-001 through lifecycle-003 · 0633c51
+
+Three [process replacement trials](../docs/guides/replica-lifecycle.md)
+completed the original stream after SIGTERM. Time to exit was 879, 871 and
+876 ms with two injected 400 ms inter-frame delays. In all three trials a
+replacement enforced the budget after idle peer loss. Midstream SIGKILL
+preserved the unconfirmed eight-token hold and the remaining one-token
+allowance. Provider death returned 503 while gateway readiness stayed 200.
+The initial harness retained a parent listener, causing a timeout after
+provider death. Closing that duplicate descriptor corrected the harness
+before the three recorded trials. These are functional checks on disposable
+SQLite and Redis. No production failover interval was estimated.
+
+### queue-001.jsonl · 0633c51
+
+A separate comparison repeated five buffered 1,000-request bursts per arm.
+Both arms used 64 active slots. All 10,000 measured requests are included.
+
+| Waiting slots | HTTP 200 | HTTP 503 | Transport failures | Median successful P95 ms [bootstrap endpoints] |
+|---:|---:|---:|---:|---:|
+| 64 | 1,151 | 3,849 | 0 | 1,084 [895, 5,139] |
+| 936 | 4,999 | 0 | 1 read | 4,969 [4,782, 8,278] |
+
+The larger queue admitted more work and increased waiting time. The client
+saw one read failure, so this run does not establish lossless service.
+The baseline completion count varied between runs because a burst of client
+tasks does not guarantee simultaneous arrival. Successful latency excludes
+rejected calls, which also changes the population. Keep defaults unchanged
+until a sustained arrival test measures deadline attainment and memory.
