@@ -133,3 +133,40 @@ uv run --locked python -m benchmarks.analyze scripts/results.zip --validation-di
 ```
 
 The analyzer checks both model profiles and the SHA-256 digest of the ordered 160 case IDs reconstructed from the original rows. It checks category totals before writing `math-validation.json`. The original pilot JSON and chart use only the archive.
+
+## Direct inference capacity
+
+Copy [vllm-capacity.sh](../../scripts/vllm-capacity.sh) beside the existing Linux launcher. Keep the same VM working directory, use the normal user and reserve the GPU for this experiment. Stop the launcher-managed container first if it is already running. Confirm each command completes before switching models.
+
+```bash
+MAX_NUM_SEQS=16 bash vllm-vm.sh start small
+bash vllm-capacity.sh small
+bash vllm-vm.sh stop
+MAX_NUM_SEQS=16 bash vllm-vm.sh start large
+bash vllm-capacity.sh large
+bash vllm-capacity.sh compare
+```
+
+Transfer only `vm-capacity/capacity-results.zip`. Stop the last server if no longer needed. Rerun the same client command after interruption to resume completed windows with identical metadata. Use a fresh directory for a new experiment. To repeat with four scheduler slots, set MAX_NUM_SEQS=4 at each start and append `vm-capacity-control` to **all three** capacity commands. Keep the archives separate. If 16 slots fail to start, inspect launcher logs before changing settings.
+
+The direct client uses one warmup per invocation, then three seeded randomized blocks. Each exercises both 128 and 512 output tokens at 1, 2, 4, 8 and 16 workers. Each window sends 16 requests with distinct IDs on fresh loopback connections. The synthetic stress workload requests ignore_eos and checks returned token counts. Across both profiles this targets 960 measured requests and 307,200 generated tokens. No semantic grading applies. The two models run sequentially. Repeated windows within a process share server state and are not independent cold starts.
+
+Throughput counts confirmed completion tokens over the measured window. The three-run median requires all three windows to have complete, on-target responses. Inspect failures and off-target counts separately. First-token timing starts at request preparation and ends at first nonempty content. Client TPOT approximates (last content time minus first content time) divided by (reported completion tokens minus one). Chunk grouping and hidden special tokens can bias this estimate. Each 16-request nearest-rank P95 is the maximum. Worker count sets an upper bound on client overlap. At 16 workers the window is one burst, so the sweep alone cannot establish sustained production capacity.
+
+The monitor samples vLLM /metrics and nvidia-smi roughly twice per second. Compare observed client overlap with sampled running and waiting counts. KV usage is a fraction. Preemptions use counter differences. Mean queue time requires the queue histogram count to advance by exactly 16. Missing or reset counters yield null. Sampling and asynchronous export may miss short queues. GPU measurements are device-wide. Do not infer per-request cost or gateway overhead from these direct measurements.
+
+## Queueing follow-up
+
+The [initial sweep](../../research/capacity.md) stopped at the server slot count. The updated client supports three 96-request windows for each of 8, 16 and 32 workers, always targeting 512 tokens. Each 32-worker window now has three waves. Use the existing 16-slot server for the active model first. If large is active, run these commands in order.
+
+```bash
+bash vllm-capacity.sh queue16-large
+bash vllm-vm.sh stop
+MAX_NUM_SEQS=16 bash vllm-vm.sh start small
+bash vllm-capacity.sh queue16-small
+bash vllm-capacity.sh queue16-compare
+```
+
+Keep `vm-queue16/queue16-results.zip` separate from the initial sweep. For the matched scheduler control, start each profile with MAX_NUM_SEQS=32 and use queue32-small, queue32-large and queue32-compare. That produces `vm-queue32/queue32-results.zip`. If startup fails, retain the logs locally and do not change other settings during comparison. Summaries use queue-time deltas only when the counter advances by 96. Use the capacity analyzer on each archive with a separate output directory.
+
+Compare 32-client throughput, running counts, wait time and first-content latency at the two server limits. If raising the limit relieves waiting and improves throughput, the earlier ceiling was scheduler-dependent. If the higher limit still yields a plateau, investigate the client, host, device and virtualization before attributing a cause. These are closed-loop workloads.
