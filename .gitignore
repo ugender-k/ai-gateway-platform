@@ -22,3 +22,6 @@ results.zip
 .DS_Store
 /docs/internal/
 small-gsm8k-private.json
+
+vm-capacity*/
+capacity-results.zip
