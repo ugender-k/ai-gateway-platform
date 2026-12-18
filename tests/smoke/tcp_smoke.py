@@ -12,7 +12,7 @@ import httpx
 
 
 @contextmanager
-def server(target, **env):
+def server(target, *, processes=None, **env):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         sock.listen()
@@ -35,6 +35,8 @@ def server(target, **env):
             pass_fds=(sock.fileno(),),
             env={"PATH": os.environ["PATH"], "PYTHONPATH": "src:.", **env},
         )
+        # Only the child should keep the listener alive after startup.
+        sock.close()
         try:
             base = f"http://127.0.0.1:{port}"
             with httpx.Client(trust_env=False, timeout=0.2) as client:
@@ -49,6 +51,8 @@ def server(target, **env):
                     time.sleep(0.05)
                 else:
                     raise TimeoutError("health check")
+            if processes is not None:
+                processes.append(process)
             yield base
         finally:
             if process.poll() is None:

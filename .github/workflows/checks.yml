@@ -21,6 +21,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y redis-server redis-tools
           PYTHONPATH=src:. uv run --locked python tests/smoke/redis_smoke.py
+          PYTHONPATH=src:. uv run --locked python -m tests.smoke.lifecycle_smoke
           bash tests/smoke/event_pipeline_smoke.sh
       - name: Local HTTP smoke
         run: |
@@ -28,3 +29,4 @@ jobs:
           trap 'docker compose down' EXIT
           docker compose up --build --wait --wait-timeout 90
           uv run --locked python tests/smoke/sdk_smoke.py
+          uv run --locked python tests/smoke/container_rollout.py
