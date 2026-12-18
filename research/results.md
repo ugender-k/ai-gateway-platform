@@ -141,3 +141,32 @@ The baseline completion count varied between runs because a burst of client
 tasks does not guarantee simultaneous arrival. Successful latency excludes
 rejected calls, which also changes the population. Keep defaults unchanged
 until a sustained arrival test measures deadline attainment and memory.
+
+## Sustained paired loopback · 18 December 2026 · d72f470
+
+The [fixed-rate protocol](../docs/guides/benchmarking.md) ran on macOS
+arm64, Python 3.12.12 with a 250 ms mock delay. Each fresh process set
+served 40 arrivals/s per path for 60 seconds of warm-up and 300 seconds
+of measurement. All 24,000 warm-up calls and 120,000 measured calls
+returned valid responses. There were no dropped schedules or excluded pairs.
+Peak generator concurrency was 24 tasks. The highest trial P95 dispatch lag
+was 2.854 ms.
+
+| Trial | Direct P95 ms | Gateway P95 ms | Paired difference P95 ms |
+|---|---:|---:|---:|
+| 1 | 253.951 | 256.720 | 3.600 |
+| 2 | 254.401 | 257.018 | 3.618 |
+| 3 | 254.093 | 256.671 | 3.489 |
+| 4 | 254.452 | 256.902 | 3.556 |
+| 5 | 254.018 | 256.526 | 3.350 |
+
+The median trial P95 of the 60,000 paired client latency differences
+was 3.556 ms (observed trial range 3.350–3.618 ms). Each trial stayed
+below the proposed 20 ms threshold for this workload. The difference is
+computed within each pair before taking percentiles. Processes shared one
+host. Single-key mock dispatch excludes shared accounting, GPU inference,
+and production network conditions. This experiment provides no saturation
+estimate or isolated internal processing measurement.
+
+Local evidence file `benchmarks/raw_results/sustained-001.jsonl` has SHA-256
+`3e16e042c6a27872eba4fabb8229daec0853c4890645252f90462bccae40290e`.
