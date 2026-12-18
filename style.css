@@ -312,20 +312,19 @@ th {
   font-size: 14px;
   color: #46605e;
 }
-iframe {
-  display: block;
-  width: 100%;
-  height: 616px;
-  border: 0;
-  border-radius: 14px;
-  margin: 20px 0;
-  background: #102737;
-}
 pre {
   background: var(--ink);
   padding: 18px;
   color: white;
   overflow: auto;
+}
+#demo terminal-replay {
+  display: block;
+  margin: 20px 0 10px;
+}
+#demo > a {
+  display: block;
+  width: fit-content;
 }
 #interval svg {
   width: 100%;
@@ -369,9 +368,6 @@ pre {
   }
   .panel {
     padding: 16px;
-  }
-  iframe {
-    height: 680px;
   }
   h2 {
     font-size: 36px;

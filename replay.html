@@ -1,37 +1,99 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MeterLatch · Failure and recovery demo</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#eff3f2;color:#102737;font:16px/1.55 system-ui,sans-serif}main{max-width:1050px;margin:4vh auto;padding:0 4%}h1{letter-spacing:-.046em;font-size:clamp(30px,5vw,52px);line-height:1.07;margin:14px 0}small{font-weight:700;color:#146756;letter-spacing:.12em}p{max-width:76ch}section{background:#102737;color:#eaf2f7;border-radius:15px;padding:22px;margin-top:24px}header,footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap}header{color:#9cbdd1;font-size:14px}pre{font:14px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:26em}b{color:#77e6bf}button{font:inherit;background:#77e6bf;border:0;color:#112c33;padding:7px 18px;border-radius:8px;cursor:pointer;font-weight:650}input{accent-color:#77e6bf;flex:1;min-width:90px}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:24px;margin:20px 0}article p{margin:4px 0;font-size:15px}code{font-size:.95em}time{margin-left:auto;font-variant-numeric:tabular-nums}
-@media(max-width:990px){main{margin:0;padding:0}small,h1,main>p,article{display:none}section{margin:0;padding:16px}pre{font-size:13px;min-height:0}footer{position:sticky;bottom:0;background:#102737;padding:8px 0}} </style>
-<main>
-<small>AI GATEWAY &nbsp; / &nbsp; LOCAL DEMONSTRATION</small>
-<h1>What survives a gateway crash?</h1>
-<p>A recorded run of four checks on 18 December 2026. Uvicorn processes share a local Redis instance and a temporary SQLite ledger for the accounting checks. The provider is a deterministic mock.</p>
-<section><header><code>$ bash scripts/demo.sh</code><time id="clock"></time></header>
-<pre id="output"></pre>
-<footer><button id="play">Replay</button><input aria-label="Playback position" type="range" step=".01" id="seek" min="0"><button id="end">Show all</button></footer></section>
-<article><div><strong>One dispatch</strong><p>Twenty requests compete for the same budget. Only one obtains enough tokens to reach the provider.</p></div>
-<div><strong>Eight tokens held</strong><p>A hard kill interrupts the stream before final usage arrives. The next replica keeps the reservation until reconciliation.</p></div>
-<div><strong>Ready during an outage</strong><p>A healthy gateway can return 503 when its provider dies. Check the upstream error rate alongside readiness.</p></div></article>
-<p>Playback shows captured standard output. Server logs are omitted. Timing reflects this machine and injected delays.</p>
-</main>
-<script>
-const rows=[[1.07, "[1/4] OpenAI SDK, terminal stream marker and disconnect recovery"], [4.0, "Mock SDK smoke passed"], [5.01, "Mock SDK stream passed, event arrival times (ms) [8.36, 507.76, 1008.52]"], [5.02, "Successful follow-up after disconnect (ms) 2.25"], [5.41, "[2/4] Trace a provider outage and check telemetry privacy"], [8.11, "OTLP and Prometheus passed. One 503, 6 correlated spans"], [8.14, "[3/4] Race two replicas for a single reservation"], [9.27, "Two replicas, 20 requests, one dispatch, one generated token spent, zero holds or leases"], [9.41, "[4/4] Drain, kill and replace gateway processes"], [13.85, "SIGTERM stream completed, exit ms 939"], [14.92, "Replacement enforced shared budget after SIGKILL, spent 3, held 0, leases 0"], [15.88, "Midstream SIGKILL retained 8 pending tokens, replacement denied 2"], [15.91, "Provider loss 503 provider_unavailable readiness 200"], [16.3, "All four checks passed on local mock infrastructure."]];
-const by=id=>document.getElementById(id),seek=by("seek"),play=by("play"),output=by("output");
-const duration=rows.at(-1)[0];seek.max=duration;
-let frame=0,origin;
-function draw(t){
- seek.value=t;by("clock").textContent=t.toFixed(1)+" / "+duration.toFixed(1)+" s";
- output.replaceChildren();
- for(const [stamp,line] of rows){
-  if(stamp>t)break;
-  const node=document.createElement(line.startsWith("[")||line.startsWith("All ")?"b":"span");
-  node.textContent=line+"\n";output.append(node);
- }
-}
-function pause(){cancelAnimationFrame(frame);frame=0;play.textContent=+seek.value>=duration?"Replay":"Play"}
-function tick(now){const t=Math.min(duration,Math.max(0,(now-origin)/1000));draw(t);if(t>=duration)pause();else frame=requestAnimationFrame(tick)}
-play.onclick=()=>{if(frame)return pause();origin=performance.now()-(+seek.value>=duration?0:+seek.value*1000);play.textContent="Pause";frame=requestAnimationFrame(tick)};
-seek.oninput=()=>{draw(+seek.value);pause()};by("end").onclick=()=>{draw(duration);pause()};draw(duration);
-</script></html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>MeterLatch · Failure and recovery demo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #eff3f2;
+      color: #102737;
+      font:
+        16px/1.55 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1050px;
+      margin: 4vh auto;
+      padding: 0 4%;
+    }
+    h1 {
+      letter-spacing: -0.046em;
+      font-size: clamp(30px, 5vw, 52px);
+      line-height: 1.07;
+      margin: 14px 0;
+    }
+    small {
+      font-weight: 700;
+      color: #146756;
+      letter-spacing: 0.12em;
+    }
+    p {
+      max-width: 76ch;
+    }
+    terminal-replay {
+      display: block;
+      margin-top: 22px;
+    }
+    article {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 24px;
+      margin: 20px 0;
+    }
+    article p {
+      margin: 4px 0;
+      font-size: 15px;
+    }
+    code {
+      font-size: 0.95em;
+    }
+    time {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+  <main>
+    <small>AI GATEWAY &nbsp; / &nbsp; LOCAL DEMONSTRATION</small>
+    <h1>What survives a gateway crash?</h1>
+    <p>
+      A recorded run of four checks on 18 December 2026. Uvicorn processes share
+      a local Redis instance and a temporary SQLite ledger for the accounting
+      checks. The provider is a deterministic mock.
+    </p>
+    <terminal-replay></terminal-replay>
+    <article>
+      <div>
+        <strong>One dispatch</strong>
+        <p>
+          Twenty requests compete for the same budget. Only one obtains enough
+          tokens to reach the provider.
+        </p>
+      </div>
+      <div>
+        <strong>Eight tokens held</strong>
+        <p>
+          A hard kill interrupts the stream before final usage arrives. The next
+          replica keeps the reservation until reconciliation.
+        </p>
+      </div>
+      <div>
+        <strong>Ready during an outage</strong>
+        <p>
+          A healthy gateway can return 503 when its provider dies. Check the
+          upstream error rate alongside readiness.
+        </p>
+      </div>
+    </article>
+    <p>
+      Playback shows captured standard output. Server logs are omitted. Timing
+      reflects this machine and injected delays.
+    </p>
+  </main>
+  <script src="player.js"></script>
+</html>
