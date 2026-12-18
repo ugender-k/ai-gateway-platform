@@ -1,4 +1,8 @@
-# AI Gateway & Observability Platform
+# MeterLatch
+
+**Route intelligently. Measure everything. Fail safely.**
+
+[Interactive benchmarks and recorded demo](https://ugender-k.github.io/ai-gateway-platform/) · [Portfolio build guide](docs/guides/portfolio.md)
 
 [![Gateway checks](https://github.com/ugender-k/ai-gateway-platform/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/ugender-k/ai-gateway-platform/actions/workflows/checks.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)](pyproject.toml)

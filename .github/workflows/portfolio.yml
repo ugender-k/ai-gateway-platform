@@ -1,0 +1,21 @@
+name: Portfolio
+on:
+  pull_request:
+    paths: ['portfolio/**', 'tests/smoke/portfolio.cjs', '.github/workflows/portfolio.yml']
+  push:
+    branches: [main]
+    paths: ['portfolio/**', 'tests/smoke/portfolio.cjs', '.github/workflows/portfolio.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright-core@1.66.1
+      - run: |
+          export CHROME_BIN="$(command -v google-chrome)"
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node tests/smoke/portfolio.cjs
