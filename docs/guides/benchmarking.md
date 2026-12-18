@@ -40,3 +40,35 @@ The queue comparison fixes active slots at 64 and changes waiting slots
 from 64 to 936 for a 1,000-request non-streaming burst. These settings only
 apply to test children. The [replica checks](replica-lifecycle.md) exercise
 process and provider failures separately.
+
+## Sustained paired arrivals
+
+Run from the repository root on a Unix host. Default duration is about
+30 minutes. Each trial starts two independent mock processes and a gateway.
+Both paths receive 40 requests per second for a 60-second warm-up followed
+by 300 measured seconds. Five trials restart all three processes. The
+generator alternates which member of each pair is scheduled first. It
+schedules against monotonic deadlines independently of response times.
+
+```bash
+mkdir -p benchmarks/raw_results
+uv run --locked python -m benchmarks.sustained benchmarks/raw_results/sustained.jsonl
+uv run --locked python -m benchmarks.sustained benchmarks/raw_results/sustained.jsonl --summary
+```
+
+Use a fresh file for each run. A quick installation check can use
+`--trials 1 --warmup 1 --seconds 2`. The mock sleeps 250 ms, answers OK
+and reports 128 completion tokens. The prompt is ping. Both clients use
+the same HTTP connection pool, with no retries or cache. The generator
+records a missed dispatch when 512 tasks are already outstanding.
+
+The first JSON line identifies the host, revision and settings. Observations
+record trial, scheduled index, arm, HTTP status or failure, dispatch lag in ms,
+and elapsed time in ms. Negative indices mark warm-up. The final object in
+each trial records generator CPU time, wall time and peak outstanding tasks.
+The summary counts failures in each arm. It calculates the nearest-rank P95
+of gateway minus direct elapsed time using only pairs with two valid successes,
+then reports the median across trials. Inspect both success counts and
+dispatch lag alongside latency. This measures client-visible differences
+including scheduling, HTTP, mock jitter and gateway work. It cannot isolate
+internal gateway processing or establish performance at saturation.
