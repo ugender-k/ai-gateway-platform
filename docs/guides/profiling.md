@@ -93,3 +93,43 @@ Check each command before switching. Stop large after the run if no longer neede
 The seeded pilot samples 200 GSM8K train rows and 100 unique sentences per label from the first 400 SST-2 train rows, then shuffles with the original 200 synthetic cases. SST-2 is a balanced convenience sample. Source hashes identify downloaded bytes including when no revision header exists. Model passes share a manifest, temperature zero, seed 1729 and 512-token cap. One warmup precedes serial scoring. Count errors and truncations as wrong. GSM8K requires a final line starting with #### and a numerically equal answer. Addition uses exact integer text. Class labels use trimmed exact text, with lowercase and one optional trailing punctuation mark scored separately. The earlier nonstreaming pilot used a different cap and remains separate.
 
 Each load window submits the same 12 tutorial prompts at 1, 2 or 4 workers with natural stopping. Each request opens a loopback connection. TTFT ends at first nonempty content. Latency includes stream completion. Percentiles use nearest rank on complete streams with usage. Throughput divides confirmed completion tokens by elapsed window seconds. Inspect failures and length finishes before interpreting it. GPU samples use nvidia-smi at roughly half-second intervals during load only. Missing counters remain null. These device-wide readings and small windows cannot establish per-request GPU cost, sustained capacity or gateway overhead. Compare only under similar background load and review prefix caching and run order effects.
+
+## Diagnose answer formatting
+
+Keep the original VM directory, manifest, cases and both load files. Replace the client with the updated `scripts/vllm-benchmark.sh`. Run the matching command once per active model in either order, switching models with the launcher between commands.
+
+```bash
+bash vllm-benchmark.sh diagnose-large
+# After switching to small
+bash vllm-benchmark.sh diagnose-small
+```
+
+Each run repeats the first 40 shuffled GSM8K cases and all 300 classification cases. It verifies the original model revision and serving settings. The two new files `vm-benchmark/large-diagnostic.json` and `vm-benchmark/small-diagnostic.json` contain counts, selection hashes and run metadata. Existing results are preserved. Only transfer those two files. A failed request aborts the diagnostic.
+
+Math diagnostics distinguish the original strict match, alternative numeric matches, wrong numbers, truncation and unparsed text. The alternative parser accepts a standalone number, boxed number or explicit answer on the last line. Unparsed answers remain unresolved. The rerun cannot recover historical answers or replace the original scores. See [pilot analysis](../../research/vm_pilot.md).
+
+## Private GSM8K review
+
+For the original public training examples only, run the updated client from the same VM working directory with the original 1.5B profile active. Keep the original cases, manifest, small load file and small diagnostic file in place.
+
+```bash
+bash vllm-benchmark.sh capture-small
+```
+
+The command checks the profile and selection digest, then generates 40 new responses. It writes `vm-benchmark/small-gsm8k-private.json` with owner-only access. Each record contains the final 400 characters at most, a clipping flag, case and prompt identifiers, timing, finish reason, original diagnostic classification and candidate numeric extraction. Keep this file private. Copy it only to an ignored local review location. The command refuses to overwrite a previous capture and never adds it to the comparison archive.
+
+Review the final answer independently of the candidate field and gold label. Mark ambiguous or clipped answers unresolved when context is insufficient. Inspect disagreements with the candidate before comparing the reviewed number with the gold value. The candidate accepts standalone numbers, explicit answer phrases, selected units and boxed LaTeX. It skips truncated completions and avoids guessing from trailing digits in prose. Do not use these development cases for independent validation.
+
+## Numeric parser validation
+
+Keep the original manifest, cases and load files. With each matching profile active, run `bash vllm-benchmark.sh validate-small` or `bash vllm-benchmark.sh validate-large`. Each runs the last 160 GSM8K prompts in original manifest order, skipping the first 40 used for parser development. The commands leave previous scores unchanged.
+
+Transfer only `vm-benchmark/small-gsm8k-validation.json` and `vm-benchmark/large-gsm8k-validation.json`. Each contains the numeric-v2 counts, selection hash and profile metadata. Match, wrong, unparsed and truncated are mutually exclusive. Strict correct is a separate comparison on the same outputs. Absent categories have zero observations. Review extraction reliability independently before adopting this metric.
+
+To verify the reruns, place the two aggregate files alongside the original archive and run the analyzer from the repository root.
+
+```sh
+uv run --locked python -m benchmarks.analyze scripts/results.zip --validation-dir scripts --out benchmarks/raw_results/recomputed
+```
+
+The analyzer checks both model profiles and the SHA-256 digest of the ordered 160 case IDs reconstructed from the original rows. It checks category totals before writing `math-validation.json`. The original pilot JSON and chart use only the archive.

@@ -10,12 +10,12 @@ fi
 here="$(cd "$(dirname "$0")" && pwd)"
 case "${1:-}" in
   prepare|compare) ;;
-  small|large)
+  small|large|diagnose-small|diagnose-large|capture-small|validate-small|validate-large)
     exports="$(bash "$here/vllm-vm.sh" env)"
     eval "$exports"
     : "${MODEL:?}" "${PROFILE_API_KEY:?}" "${PORT:?}" "${REVISION:?}" "${TOKENIZER:?}" "${SERVING:?}"
     ;;
-  *) echo "Usage: bash vllm-benchmark.sh prepare|small|large|compare [directory]" >&2; exit 2 ;;
+  *) echo "Usage: bash vllm-benchmark.sh prepare|small|large|compare|diagnose-small|diagnose-large|capture-small|validate-small|validate-large [directory]" >&2; exit 2 ;;
 esac
 python3 - "$1" "${2:-vm-benchmark}" <<'PY'
 import hashlib
@@ -64,7 +64,9 @@ def digest(data):
 
 def prepare(root):
     if root.exists():
-        raise SystemExit('Directory exists. Reuse it for runs or choose a new directory.')
+        raise SystemExit(
+            "Directory exists. Reuse it for runs or choose a new directory."
+        )
     sources = []
 
     def fetch(url):
@@ -214,7 +216,7 @@ def read_stream(response, start):
     }
 
 
-def request(case):
+def request(case, diagnostic=False, capture=False, numeric=False):
     env = os.environ
     cap = 512
     row = {
@@ -253,6 +255,28 @@ def request(case):
         else:
             text, metrics = read_stream(response, start)
             row.update(metrics)
+            if capture:
+                rtext = text.strip()
+                row["tail"] = rtext[-400:]
+                row["tail_clipped"] = len(rtext) > 400
+            if capture or numeric:
+                value = extract_numeric(text) if row["finish"] == "stop" else None
+                row["parsed_number"] = str(value) if value is not None else None
+                row["candidate"] = (
+                    "truncated"
+                    if row["finish"] == "length"
+                    else "unparsed"
+                    if value is None
+                    else "match"
+                    if value == Decimal(case["gold"])
+                    else "wrong"
+                )
+            if diagnostic:
+                row["diagnosis"] = (
+                    "truncated"
+                    if row["finish"] == "length"
+                    else diagnostic_label(case, text)
+                )
             if case["task"] != "load" and row["finish"] == "stop":
                 row["correct"], row["normalized"] = grade(case, text)
     except (
@@ -518,6 +542,246 @@ def compare(root, cases, sha):
     print(root / "results.zip")
 
 
+def diagnostic_label(case, text):
+    strict, normalized = grade(case, text)
+    if strict:
+        return "strict_correct"
+    if normalized:
+        return "format_only"
+    if case["template"] != "gsm8k":
+        label = re.sub(r"[.!?]$", "", text.strip().lower())
+        return (
+            "wrong_label"
+            if label
+            in (
+                ("yes", "no")
+                if case["template"] == "comparison"
+                else ("positive", "negative")
+            )
+            else "unparsed"
+        )
+    # Only accept a standalone number, boxed number or explicit final answer.
+    last = text.strip().splitlines()[-1].strip() if text.strip() else ""
+    match = re.fullmatch(
+        r"(?i)(?:(####|(?:the )?(?:final )?answer(?: is|:))\s*)?"
+        r"(?P<box>\\boxed\{)?\$?([-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\}?[.!]?",
+        last,
+    )
+    if not match:
+        return "unparsed"
+    if Decimal(match[3].replace(",", "")) == Decimal(case["gold"]):
+        return "alternate_numeric_match"
+    return (
+        "wrong_canonical_number"
+        if match[1] == "####" and re.fullmatch(r"####\s*[-+0-9,.]+", last)
+        else "wrong_alternate_number"
+    )
+
+
+def original_meta(root, size, sha):
+
+    load = json.loads((root / (size + "-load.json")).read_text())
+    meta = load["meta"]
+    if (
+        meta["manifest_sha256"] != sha
+        or meta["model"] != models[size]
+        or any(
+            meta[k] != os.environ[k.upper()]
+            for k in ("model", "revision", "tokenizer", "serving")
+        )
+        or meta["seed"] != 1729
+        or meta["temperature"] != 0
+        or meta["evaluator"] != "expanded-v1"
+    ):
+        raise SystemExit("Use the original model, settings and manifest")
+    return meta
+
+
+def extract_numeric(text):
+    """GSM8K numeric-v2. Extract before consulting any reference value."""
+    lines = text.strip().splitlines()
+    if not lines:
+        return None
+    final = lines[-1].strip()
+    if final in (r"\]", "$$") and len(lines) > 1:
+        final = lines[-2].strip() + final
+        if len(lines) > 2 and lines[-3].strip() in (r"\[", "$$"):
+            final = lines[-3].strip() + final
+    number = r"[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
+
+    def parse(value):
+        return Decimal(value.replace(",", ""))
+
+    final = re.sub(r"\s+", " ", final)
+    if re.search(
+        r"(?i)\b(?:or|either|approximately)\b|[%=]|\\(?:frac|times)|\d\s*[-+×÷*]\s*\d",
+        final,
+    ):
+        return None
+    if re.search(r"(?i)\bbetween\s+\$?\d", final):
+        return None
+    if re.search(r"(?i)\b(?:final )?answer is ####\s*:", final):
+        final = final.rsplit("####", 1)[1].lstrip(": ")
+    final = re.sub(r"(?i)^\*\*((?:final )?answer:)\*\*", r"\1", final)
+    # Explicit emphasis may disambiguate a conclusion containing context numbers.
+    emphasized = re.findall(r"\\boxed\{([^{}]*)\}|\*\*([^*]+)\*\*", final)
+    if emphasized:
+        if re.search(r"(?i)(?:\*\*|\})[^0-9]*(?:is|was|equals|costs?)\s*\$?\d", final):
+            return None
+        if len(emphasized) != 1:
+            return None
+        content = next(filter(None, emphasized[0]), "")
+        match = re.fullmatch(rf"\s*\$?({number})(?:\s+[a-zA-Z]+)?\s*", content)
+        if not match:
+            return None
+        if re.search(r"(?i)\b(?:and|plus|minus|to)\s*\$?\d", final):
+            return None
+        return parse(match[1])
+    if r"\boxed" in final or "**" in final:
+        return None
+    marked = bool(re.match(r"(?i)^(?:####|(?:the )?(?:final )?answer\b)", final))
+    conclusion = bool(
+        re.match(r"(?i)^(?:therefore|thus|so|hence),?\s+", final)
+        or (
+            len(lines) > 1 and re.fullmatch(r"(?i)#+\s*conclusion:?", lines[-2].strip())
+        )
+    )
+    final = re.sub(
+        r"(?i)^(?:####\s*)?(?:(?:the )?(?:final )?(?:answer|total)(?: is\b:?|:))?\s*",
+        "",
+        final,
+    )
+    final = final.removesuffix(".").strip()
+    for left, right in [(r"\[", r"\]"), (r"\(", r"\)"), ("$$", "$$"), ("$", "$")]:
+        if final.startswith(left) and final.endswith(right):
+            final = final[len(left) : -len(right)].strip()
+            break
+    match = re.fullmatch(rf"(?i)(?:\\?\$\s*)?({number})(?:\s+([a-z]+))?", final)
+    if match and (
+        marked
+        or not match[2]
+        or match[2].lower()
+        in ("dollar", "dollars", "miles", "hours", "minutes", "years")
+    ):
+        return parse(match[1])
+    if not conclusion or "/" in final:
+        return None
+    # Accept a single value in a concluding sentence, or an explicit result
+    # after a linking verb when earlier quantities describe the question.
+    final = re.sub(r" #([-+0-9,.]+)$", r" \1", final)
+    result = re.split(r"(?i)\b(?:is|was|will be)\s+", final)[-1]
+    values = re.findall(rf"(?<![\w.,])({number})(?![\w,]|\.\d)", result)
+    if not values or len(set(values)) != 1:
+        return None
+    return parse(values[0])
+
+
+def validate_math(root, size, cases, sha):
+    from collections import Counter
+
+    meta = original_meta(root, size, sha)
+    subset = [c for c in cases if c["template"] == "gsm8k"][40:]
+    target = root / (size + "-gsm8k-validation.json")
+    if len(subset) != 160 or target.exists():
+        raise SystemExit("Expected 160 remaining cases and a new output path")
+    counts = Counter()
+    for i, c in enumerate(subset, 1):
+        r = request(c, numeric=True)
+        if "error" in r:
+            raise SystemExit("Validation stopped: " + r["error"])
+        counts[r["candidate"]] += 1
+        counts["strict_correct"] += int(r["correct"])
+        if i % 10 == 0:
+            print(i, "/ 160", flush=True)
+    with target.open("x") as out:
+        json.dump(
+            {
+                "version": "numeric-v2",
+                "meta": meta,
+                "selection_sha256": digest(
+                    json.dumps([c["id"] for c in subset]).encode()
+                ),
+                "counts": dict(counts),
+            },
+            out,
+            indent=2,
+        )
+    print(target)
+
+
+def capture_small(root, cases, sha):
+    meta = original_meta(root, "small", sha)
+    previous = json.loads((root / "small-diagnostic.json").read_text())
+    subset = [c for c in cases if c["template"] == "gsm8k"][:40]
+    selection = digest(json.dumps([c["id"] for c in subset]).encode())
+    if (
+        len(subset) != 40
+        or previous["version"] != "diagnostic-v1"
+        or previous["meta"] != meta
+        or previous["results"]["gsm8k"]["selection_sha256"] != selection
+    ):
+        raise SystemExit("Diagnostic selection or profile mismatch")
+    target = root / "small-gsm8k-private.json"
+    if target.exists():
+        raise SystemExit("Private capture already exists")
+    rows = []
+    for case in subset:
+        r = request(case, diagnostic=True, capture=True)
+        if "error" in r:
+            raise SystemExit("Capture stopped: " + r["error"])
+        rows.append(r)
+        if len(rows) % 5 == 0:
+            print(len(rows), "/ 40", flush=True)
+    with target.open("x") as out:
+        json.dump(
+            {
+                "version": "gsm8k-review-v2",
+                "meta": meta,
+                "selection_sha256": selection,
+                "rows": rows,
+            },
+            out,
+            indent=2,
+        )
+    print("Private review only:", target)
+    from collections import Counter
+
+    print("Candidate counts:", dict(Counter(r["candidate"] for r in rows)))
+
+
+def diagnose(root, size, cases, sha):
+    from collections import Counter
+
+    meta = original_meta(root, size, sha)
+    target = root / (size + "-diagnostic.json")
+    if target.exists():
+        raise SystemExit("Diagnostic already exists")
+    results = {}
+    for template in ("gsm8k", "comparison", "sst2"):
+        subset = [c for c in cases if c["template"] == template]
+        # The frozen manifest is shuffled. Sample before looking at outcomes.
+        subset = subset[:40] if template == "gsm8k" else subset
+        counts = Counter()
+        for i, case in enumerate(subset, 1):
+            row = request(case, diagnostic=True)
+            if "error" in row:
+                raise SystemExit("Diagnostic stopped: " + row["error"])
+            counts[row["diagnosis"]] += 1
+            if i % 10 == 0:
+                print(template, i, "/", len(subset), flush=True)
+        results[template] = {
+            "counts": dict(counts),
+            "selection_sha256": digest(json.dumps([c["id"] for c in subset]).encode()),
+        }
+    with target.open("x") as out:
+        json.dump(
+            {"version": "diagnostic-v1", "meta": meta, "results": results},
+            out,
+            indent=2,
+        )
+    print(target)
+
+
 def main(action, root):
     if action == "prepare":
         return prepare(root)
@@ -531,6 +795,12 @@ def main(action, root):
         raise SystemExit("Manifest mismatch")
     if action == "compare":
         compare(root, cases, sha)
+    elif action.startswith("validate-"):
+        validate_math(root, action.split("-")[1], cases, sha)
+    elif action == "capture-small":
+        capture_small(root, cases, sha)
+    elif action.startswith("diagnose-"):
+        diagnose(root, action.split("-")[1], cases, sha)
     else:
         run(root, action, cases, sha)
 

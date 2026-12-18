@@ -1,6 +1,6 @@
 # Results register
 
-The first routing experiments are synthetic controls. VM inference summaries are recorded below. GPU demand measurements remain pending. The target thresholds in the [protocol](experimental_design.md) and [gateway benchmarks](../docs/guides/benchmarking.md) are hypotheses.
+The first routing experiments are synthetic controls. VM inference summaries are recorded below. The [expanded VM pilot](vm_pilot.md) records device utilization and throughput. Per-request GPU demand remains unmeasured. The target thresholds in the [protocol](experimental_design.md) and [gateway benchmarks](../docs/guides/benchmarking.md) are hypotheses.
 
 Each future entry must identify run ID, evidence type, date, revision, workload and model hashes, hardware, policy, raw artifact location, sample counts, exclusions, confidence intervals, conclusion and limitations. Record negative results and interrupted runs. Never substitute simulated prices for actual expenses.
 

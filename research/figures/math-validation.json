@@ -1,0 +1,26 @@
+{
+  "small": {
+    "source_sha256": "c70c67723d253005a76e8b5619148b04178fc103bf8f1e4f3286a42f0f4cec76",
+    "selection_sha256": "c8dd0bdca03e4fbdc66ae14c475834b7381582101a8e2f7f534323e0fb7410f4",
+    "n": 160,
+    "strict_correct": 0,
+    "match": 97,
+    "wrong": 31,
+    "unparsed": 27,
+    "truncated": 5,
+    "parsed": 128,
+    "match_pct": 60.625
+  },
+  "large": {
+    "source_sha256": "867ab7a49654db808546cfeee24ee832934247124b9d115dabfb4a9d032601ee",
+    "selection_sha256": "c8dd0bdca03e4fbdc66ae14c475834b7381582101a8e2f7f534323e0fb7410f4",
+    "n": 160,
+    "strict_correct": 142,
+    "match": 144,
+    "wrong": 10,
+    "unparsed": 3,
+    "truncated": 3,
+    "parsed": 154,
+    "match_pct": 90.0
+  }
+}

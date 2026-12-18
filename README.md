@@ -34,7 +34,7 @@ Dashed edges show optional shared accounting. The outbox lets the gateway record
 
 Can a smaller model serve some requests while preserving quality and reducing GPU demand? The default route stays static and caching is off. The [experimental selector and exact cache](docs/design/routing_strategies.md) have a narrower scope.
 
-On 200 synthetic prompts, Qwen2.5 1.5B AWQ scored 88 strict matches and 7B AWQ scored 197. A follow-up exposed sensitivity to answer formatting. The expanded workload is pending. See the [results and limitations](research/results.md) and [reproduction steps](docs/guides/profiling.md). No GPU savings have been established.
+On the [600-prompt VM pilot](research/vm_pilot.md), Qwen2.5 7B AWQ scored 553 normalized matches. A task rule matched that score while moving 200 requests to 1.5B. Those requests accounted for only 0.81% of baseline output tokens. GPU savings remain unproven. See the [profiling guide](docs/guides/profiling.md).
 
 ## Local mock quick start (single key, no accounting)
 
