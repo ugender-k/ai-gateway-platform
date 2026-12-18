@@ -10,12 +10,12 @@ fi
 here="$(cd "$(dirname "$0")" && pwd)"
 case "${1:-}" in
   prepare|compare) ;;
-  small|large)
+  small|large|diagnose-small|diagnose-large)
     exports="$(bash "$here/vllm-vm.sh" env)"
     eval "$exports"
     : "${MODEL:?}" "${PROFILE_API_KEY:?}" "${PORT:?}" "${REVISION:?}" "${TOKENIZER:?}" "${SERVING:?}"
     ;;
-  *) echo "Usage: bash vllm-benchmark.sh prepare|small|large|compare [directory]" >&2; exit 2 ;;
+  *) echo "Usage: bash vllm-benchmark.sh prepare|small|large|compare|diagnose-small|diagnose-large [directory]" >&2; exit 2 ;;
 esac
 python3 - "$1" "${2:-vm-benchmark}" <<'PY'
 import hashlib
@@ -64,7 +64,9 @@ def digest(data):
 
 def prepare(root):
     if root.exists():
-        raise SystemExit('Directory exists. Reuse it for runs or choose a new directory.')
+        raise SystemExit(
+            "Directory exists. Reuse it for runs or choose a new directory."
+        )
     sources = []
 
     def fetch(url):
@@ -214,7 +216,7 @@ def read_stream(response, start):
     }
 
 
-def request(case):
+def request(case, diagnostic=False):
     env = os.environ
     cap = 512
     row = {
@@ -253,6 +255,12 @@ def request(case):
         else:
             text, metrics = read_stream(response, start)
             row.update(metrics)
+            if diagnostic:
+                row["diagnosis"] = (
+                    "truncated"
+                    if row["finish"] == "length"
+                    else diagnostic_label(case, text)
+                )
             if case["task"] != "load" and row["finish"] == "stop":
                 row["correct"], row["normalized"] = grade(case, text)
     except (
@@ -518,6 +526,88 @@ def compare(root, cases, sha):
     print(root / "results.zip")
 
 
+def diagnostic_label(case, text):
+    strict, normalized = grade(case, text)
+    if strict:
+        return "strict_correct"
+    if normalized:
+        return "format_only"
+    if case["template"] != "gsm8k":
+        label = re.sub(r"[.!?]$", "", text.strip().lower())
+        return (
+            "wrong_label"
+            if label
+            in (
+                ("yes", "no")
+                if case["template"] == "comparison"
+                else ("positive", "negative")
+            )
+            else "unparsed"
+        )
+    # Only accept a standalone number, boxed number or explicit final answer.
+    last = text.strip().splitlines()[-1].strip() if text.strip() else ""
+    match = re.fullmatch(
+        r"(?i)(?:(####|(?:the )?(?:final )?answer(?: is|:))\s*)?"
+        r"(?P<box>\\boxed\{)?\$?([-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\}?[.!]?",
+        last,
+    )
+    if not match:
+        return "unparsed"
+    if Decimal(match[3].replace(",", "")) == Decimal(case["gold"]):
+        return "alternate_numeric_match"
+    return (
+        "wrong_canonical_number"
+        if match[1] == "####" and re.fullmatch(r"####\s*[-+0-9,.]+", last)
+        else "wrong_alternate_number"
+    )
+
+
+def diagnose(root, size, cases, sha):
+    from collections import Counter
+
+    load = json.loads((root / (size + "-load.json")).read_text())
+    meta = load["meta"]
+    if (
+        meta["manifest_sha256"] != sha
+        or meta["model"] != models[size]
+        or any(
+            meta[k] != os.environ[k.upper()]
+            for k in ("model", "revision", "tokenizer", "serving")
+        )
+        or meta["seed"] != 1729
+        or meta["temperature"] != 0
+        or meta["evaluator"] != "expanded-v1"
+    ):
+        raise SystemExit("Use the original model, settings and manifest")
+    target = root / (size + "-diagnostic.json")
+    if target.exists():
+        raise SystemExit("Diagnostic already exists")
+    results = {}
+    for template in ("gsm8k", "comparison", "sst2"):
+        subset = [c for c in cases if c["template"] == template]
+        # The frozen manifest is shuffled. Sample before looking at outcomes.
+        subset = subset[:40] if template == "gsm8k" else subset
+        counts = Counter()
+        for i, case in enumerate(subset, 1):
+            row = request(case, diagnostic=True)
+            if "error" in row:
+                raise SystemExit("Diagnostic stopped: " + row["error"])
+            counts[row["diagnosis"]] += 1
+            if i % 10 == 0:
+                print(template, i, "/", len(subset), flush=True)
+        results[template] = {
+            "counts": dict(counts),
+            "selection_sha256": digest(json.dumps([c["id"] for c in subset]).encode()),
+        }
+    with target.open("x") as out:
+        json.dump(
+            {"version": "diagnostic-v1", "meta": meta, "results": results},
+            out,
+            indent=2,
+        )
+    print(target)
+
+
 def main(action, root):
     if action == "prepare":
         return prepare(root)
@@ -531,6 +621,8 @@ def main(action, root):
         raise SystemExit("Manifest mismatch")
     if action == "compare":
         compare(root, cases, sha)
+    elif action.startswith("diagnose-"):
+        diagnose(root, action.split("-")[1], cases, sha)
     else:
         run(root, action, cases, sha)
 

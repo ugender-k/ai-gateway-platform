@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from benchmarks.analyze import analyze, chart, paired
+
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts/vllm-benchmark.sh"
 
 
@@ -106,7 +108,7 @@ def test_vm_pair(tmp_path):
     def call(action, check=True):
         env = dict(
             os.environ,
-            FAKE=ns["models"].get(action, ""),
+            FAKE=ns["models"].get(action.removeprefix("diagnose-"), ""),
             PATH=str(tmp_path) + os.pathsep + os.environ["PATH"],
         )
         env.pop("SUDO_USER", None)
@@ -123,6 +125,20 @@ def test_vm_pair(tmp_path):
         assert call("small", False).returncode
         call("large")
         call("compare")
+        call("diagnose-small")
+        diag = (root / "small-diagnostic.json").read_text()
+        assert "PRIVATE_" not in diag and "local-secret" not in diag
+        assert json.loads(diag)["results"]["gsm8k"]["counts"] == {"unparsed": 40}
+        assert call("diagnose-small", False).returncode
+        stats = analyze(root / "results.zip")
+        assert stats["normalized_pairs"] == {"neither": 600}
+        assert stats["models"]["small"]["load"][0]["gpu_pct"] is None
+        assert "GSM8K" in chart(stats)
+        row = json.loads((root / "small.jsonl").read_text().splitlines()[0])
+        with pytest.raises(ValueError, match="unpaired"):
+            paired([row], [dict(row, prompt_sha256="bad")])
+        with pytest.raises(ValueError, match="duplicate"):
+            paired([row, row], [row, row])
         with zipfile.ZipFile(root / "results.zip") as z:
             assert "cases.jsonl" not in z.namelist()
             for name in z.namelist():
@@ -139,3 +155,16 @@ def test_vm_pair(tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_diagnostic_categories():
+    grade = client()["diagnostic_label"]
+    case = {"task": "gsm8k", "template": "gsm8k", "gold": "400"}
+    assert grade(case, "work\n#### 400") == "strict_correct"
+    assert grade(case, r"\boxed{400}") == "alternate_numeric_match"
+    assert grade(case, "#### 500") == "wrong_canonical_number"
+    assert grade(case, "we used 400 apples") == "unparsed"
+    assert (
+        grade({"task": "synthetic", "template": "comparison", "gold": "yes"}, "Yes.")
+        == "format_only"
+    )

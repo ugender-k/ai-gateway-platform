@@ -1,0 +1,242 @@
+{
+  "archive_sha256": "f819e247fa7deb7bd8ee4e6189678aded910a9430b1f6a4fd1dd4efe13f55cbc",
+  "manifest_sha256": "f3d688c4a07761edc764c53a55ae042d63db402725df7812fc1b2f028749735d",
+  "models": {
+    "small": {
+      "revision": "3ecffa0ceb27851800f45519bab9c457a04405e1",
+      "overall": {
+        "count": 600,
+        "failed": 0,
+        "length": 6,
+        "output_tokens": 53283,
+        "p50_latency_ms": 58.09,
+        "p95_latency_ms": 5336.2,
+        "p50_ttft_ms": 34.29,
+        "p95_ttft_ms": 36.45,
+        "correct": 269,
+        "normalized": 341
+      },
+      "tasks": {
+        "addition": {
+          "count": 100,
+          "failed": 0,
+          "length": 0,
+          "output_tokens": 454,
+          "p50_latency_ms": 92.47,
+          "p95_latency_ms": 95.38,
+          "p50_ttft_ms": 33.93,
+          "p95_ttft_ms": 35.98,
+          "correct": 88,
+          "normalized": 88
+        },
+        "comparison": {
+          "count": 100,
+          "failed": 0,
+          "length": 0,
+          "output_tokens": 200,
+          "p50_latency_ms": 48.8,
+          "p95_latency_ms": 50.25,
+          "p50_ttft_ms": 33.84,
+          "p95_ttft_ms": 35.96,
+          "correct": 0,
+          "normalized": 72
+        },
+        "gsm8k": {
+          "count": 200,
+          "failed": 0,
+          "length": 6,
+          "output_tokens": 52229,
+          "p50_latency_ms": 3663.79,
+          "p95_latency_ms": 6953.72,
+          "p50_ttft_ms": 34.98,
+          "p95_ttft_ms": 36.93,
+          "correct": 1,
+          "normalized": 1
+        },
+        "sst2": {
+          "count": 200,
+          "failed": 0,
+          "length": 0,
+          "output_tokens": 400,
+          "p50_latency_ms": 48.91,
+          "p95_latency_ms": 50.3,
+          "p50_ttft_ms": 34.03,
+          "p95_ttft_ms": 36.19,
+          "correct": 180,
+          "normalized": 180
+        }
+      },
+      "load": [
+        {
+          "count": 12,
+          "failed": 0,
+          "length": 12,
+          "output_tokens": 6144,
+          "p50_latency_ms": 7708.47,
+          "p95_latency_ms": 7744.17,
+          "p50_ttft_ms": 34.05,
+          "p95_ttft_ms": 36.01,
+          "workers": 1,
+          "tokens_per_second": 66.39,
+          "gpu_pct": 18.95,
+          "peak_mib": 13487
+        },
+        {
+          "count": 12,
+          "failed": 0,
+          "length": 12,
+          "output_tokens": 6144,
+          "p50_latency_ms": 7861.87,
+          "p95_latency_ms": 7904.67,
+          "p50_ttft_ms": 38.63,
+          "p95_ttft_ms": 53.51,
+          "workers": 2,
+          "tokens_per_second": 130.02,
+          "gpu_pct": 19.3,
+          "peak_mib": 13487
+        },
+        {
+          "count": 12,
+          "failed": 0,
+          "length": 12,
+          "output_tokens": 6144,
+          "p50_latency_ms": 7946.43,
+          "p95_latency_ms": 7958.57,
+          "p50_ttft_ms": 55.0,
+          "p95_ttft_ms": 59.75,
+          "workers": 4,
+          "tokens_per_second": 258.6,
+          "gpu_pct": 19.38,
+          "peak_mib": 13487
+        }
+      ]
+    },
+    "large": {
+      "revision": "b25037543e9394b818fdfca67ab2a00ecc7dd641",
+      "overall": {
+        "count": 600,
+        "failed": 0,
+        "length": 5,
+        "output_tokens": 49363,
+        "p50_latency_ms": 53.52,
+        "p95_latency_ms": 4772.14,
+        "p50_ttft_ms": 33.6,
+        "p95_ttft_ms": 36.02,
+        "correct": 392,
+        "normalized": 553
+      },
+      "tasks": {
+        "addition": {
+          "count": 100,
+          "failed": 0,
+          "length": 0,
+          "output_tokens": 453,
+          "p50_latency_ms": 90.48,
+          "p95_latency_ms": 94.17,
+          "p50_ttft_ms": 33.37,
+          "p95_ttft_ms": 36.26,
+          "correct": 97,
+          "normalized": 97
+        },
+        "comparison": {
+          "count": 100,
+          "failed": 0,
+          "length": 0,
+          "output_tokens": 200,
+          "p50_latency_ms": 47.93,
+          "p95_latency_ms": 50.3,
+          "p50_ttft_ms": 33.45,
+          "p95_ttft_ms": 35.7,
+          "correct": 100,
+          "normalized": 100
+        },
+        "gsm8k": {
+          "count": 200,
+          "failed": 0,
+          "length": 5,
+          "output_tokens": 48310,
+          "p50_latency_ms": 3414.9,
+          "p95_latency_ms": 5664.25,
+          "p50_ttft_ms": 34.17,
+          "p95_ttft_ms": 36.07,
+          "correct": 176,
+          "normalized": 176
+        },
+        "sst2": {
+          "count": 200,
+          "failed": 0,
+          "length": 0,
+          "output_tokens": 400,
+          "p50_latency_ms": 47.86,
+          "p95_latency_ms": 50.03,
+          "p50_ttft_ms": 33.17,
+          "p95_ttft_ms": 35.79,
+          "correct": 19,
+          "normalized": 180
+        }
+      },
+      "load": [
+        {
+          "count": 12,
+          "failed": 0,
+          "length": 12,
+          "output_tokens": 6144,
+          "p50_latency_ms": 7580.83,
+          "p95_latency_ms": 7648.52,
+          "p50_ttft_ms": 33.58,
+          "p95_ttft_ms": 38.66,
+          "workers": 1,
+          "tokens_per_second": 67.5,
+          "gpu_pct": 50.25,
+          "peak_mib": 13353
+        },
+        {
+          "count": 12,
+          "failed": 0,
+          "length": 12,
+          "output_tokens": 6144,
+          "p50_latency_ms": 7748.87,
+          "p95_latency_ms": 7795.46,
+          "p50_ttft_ms": 38.72,
+          "p95_ttft_ms": 55.46,
+          "workers": 2,
+          "tokens_per_second": 132.19,
+          "gpu_pct": 50.1,
+          "peak_mib": 13353
+        },
+        {
+          "count": 12,
+          "failed": 0,
+          "length": 12,
+          "output_tokens": 6144,
+          "p50_latency_ms": 7773.67,
+          "p95_latency_ms": 7784.32,
+          "p50_ttft_ms": 49.14,
+          "p95_ttft_ms": 63.84,
+          "workers": 4,
+          "tokens_per_second": 263.61,
+          "gpu_pct": 50.25,
+          "peak_mib": 13353
+        }
+      ]
+    }
+  },
+  "normalized_pairs": {
+    "both": 329,
+    "large_only": 224,
+    "neither": 35,
+    "small_only": 12
+  },
+  "sentiment_policy": {
+    "count": 600,
+    "failed": 0,
+    "length": 5,
+    "output_tokens": 49363,
+    "p50_latency_ms": 53.52,
+    "p95_latency_ms": 4772.14,
+    "p50_ttft_ms": 33.88,
+    "p95_ttft_ms": 36.07,
+    "correct": 553,
+    "normalized": 553
+  }
+}
