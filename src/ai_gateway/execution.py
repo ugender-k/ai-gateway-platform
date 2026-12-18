@@ -14,6 +14,7 @@ from .boundary import error, log
 from .cache import ExactCache
 from .contracts import Chat, Chunk, Failure
 from .control import Admission
+from .guardrails import sensitive
 from .providers import Provider
 from .replicas import ReplicaPool
 from .telemetry import Telemetry
@@ -190,12 +191,24 @@ class Inference(Response):
                             else:
                                 result = await self.provider.complete(self.data)
                                 hold.observed_response = True
+                                choice = result.choices[0]
+                                blocked = settings.screening == "full" and sensitive(
+                                    choice.message.content
+                                )
                                 with self.telemetry.span("usage.settle"):
-                                    await hold.confirm(result.usage)
+                                    await hold.confirm(
+                                        result.usage,
+                                        feedback=settings.feedback_enabled
+                                        and not blocked
+                                        and choice.finish_reason != "content_filter"
+                                        and bool(choice.message.content.strip()),
+                                    )
                                 if result.usage:
                                     self.telemetry.tokens.inc(
                                         result.usage.completion_tokens
                                     )
+                                if blocked:
+                                    raise Failure(422, "output_blocked")
                                 if self.cache and self.cache_key:
                                     self.cache.put(self.cache_key, result)
                                 response = JSONResponse(
@@ -267,6 +280,8 @@ class Inference(Response):
     async def stream(self, send: Send, hold: Hold) -> None:
         usage = None
         seen = False
+        rateable = False
+        nonempty = False
         start = self.request.state.started
         async with aclosing(self.provider.stream(self.data)) as frames:
             async for frame in frames:
@@ -274,16 +289,27 @@ class Inference(Response):
                 first = False
                 if frame == b"data: [DONE]\n\n":
                     with self.telemetry.span("usage.settle"):
-                        await hold.confirm(usage)
+                        await hold.confirm(
+                            usage,
+                            feedback=self.request.app.state.admission.settings.feedback_enabled
+                            and rateable,
+                        )
                     if usage:
                         self.telemetry.tokens.inc(usage.completion_tokens)
                 else:
                     chunk = Chunk.model_validate_json(frame[6:])
+                    nonempty = nonempty or bool(
+                        (chunk.choices[0].delta.content or "").strip()
+                    )
                     first = not seen and bool(chunk.choices[0].delta.content)
                     if first:
                         self.telemetry.content(start, "upstream")
                     if chunk.choices[0].finish_reason:
                         usage = chunk.usage
+                        rateable = (
+                            nonempty
+                            and chunk.choices[0].finish_reason != "content_filter"
+                        )
                 self.writing = True
                 if not self.committed:
                     self.committed = True

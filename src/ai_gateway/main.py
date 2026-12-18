@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from opentelemetry.sdk.trace import TracerProvider
 from pydantic import ValidationError
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 from starlette.requests import ClientDisconnect
 
@@ -15,15 +16,16 @@ from .accounting import Accounting, stores
 from .boundary import Boundary, error
 from .cache import ExactCache
 from .config import Settings
-from .contracts import Chat, Failure
+from .contracts import Chat, Failure, Feedback
 from .control import Admission
 from .execution import Inference
+from .guardrails import screen_input
 from .providers import OpenAICompatible, Provider
 from .replicas import ReplicaPool
 from .telemetry import monitor
 
 
-async def read_chat(request: Request, limit: int) -> Chat:
+async def read_body(request: Request, limit: int) -> bytearray:
     if (
         request.headers.get("content-type", "").split(";")[0].strip().lower()
         != "application/json"
@@ -34,6 +36,11 @@ async def read_chat(request: Request, limit: int) -> Chat:
         if len(body) + len(chunk) > limit:
             raise Failure(413, "body_too_large")
         body.extend(chunk)
+    return body
+
+
+async def read_chat(request: Request, limit: int) -> Chat:
+    body = await read_body(request, limit)
     try:
         return Chat.model_validate_json(body)
     except ValidationError:
@@ -122,6 +129,29 @@ def create_app(
             ],
         }
 
+    @app.post("/v1/feedback")
+    async def feedback(request: Request) -> Response:
+        account: Accounting | None = app.state.accounting
+        if not settings.feedback_enabled or account is None:
+            return error(404, "feedback_disabled")
+        try:
+            async with asyncio.timeout_at(request.state.deadline):
+                data = Feedback.model_validate_json(
+                    await read_body(request, min(settings.body_limit, 1024))
+                )
+                await account.ledger.rate(
+                    request.state.user.tenant, data.request_id, data.rating
+                )
+                return Response(status_code=204)
+        except ValidationError:
+            return error(400, "invalid_feedback")
+        except Failure as exc:
+            return error(exc.status, exc.code)
+        except ClientDisconnect:
+            return error(400, "client_disconnected")
+        except (OSError, TimeoutError, SQLAlchemyError):
+            return error(503, "feedback_unavailable")
+
     @app.post("/v1/chat/completions")
     async def chat(request: Request) -> Response:
         try:
@@ -130,6 +160,7 @@ def create_app(
                 with app.state.telemetry.span("route.alias"):
                     if data.model not in settings.ids:
                         raise Failure(404, "model_not_found")
+                screen_input(data, settings.screening)
                 provider: Provider | None = app.state.provider
                 if not provider:
                     raise Failure(503, "not_ready")

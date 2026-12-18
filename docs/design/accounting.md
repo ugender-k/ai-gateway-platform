@@ -15,7 +15,7 @@ The first two tests use temporary SQLite files unless TEST_LEDGER_URL is explici
 
 ## Operator workflow
 
-Use a dedicated PostgreSQL database. Set GATEWAY_DATABASE_URL to a postgresql+asyncpg:// URL through your secret manager. Set GATEWAY_REDIS_URL to a dedicated redis:// or rediss:// endpoint with no eviction. Use a migration role for the additive V1 and V2 schemas and a restricted runtime role for the application. Keep credentials out of shell history. Unset GATEWAY_KEY in shared mode. Supplying a local key alongside either store is a startup error.
+Use a dedicated PostgreSQL database. Set GATEWAY_DATABASE_URL to a postgresql+asyncpg:// URL through your secret manager. Set GATEWAY_REDIS_URL to a dedicated redis:// or rediss:// endpoint with no eviction. Use a migration role for the additive V1, V2 and V3 schemas and a restricted runtime role for the application. Keep credentials out of shell history. Unset GATEWAY_KEY in shared mode. Supplying a local key alongside either store is a startup error.
 
 ```sh
 unset GATEWAY_KEY

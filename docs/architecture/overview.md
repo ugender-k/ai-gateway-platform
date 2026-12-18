@@ -39,7 +39,7 @@ flowchart TD
     O --> B[Grafana]
 ```
 
-Solid inference paths begin locally. Shared accounting and monitoring are optional. Offline feedback is planned. A cache hit may bypass inference after authorization. The gateway owns the data plane. Configuration and approved artifacts are versioned snapshots. Training never runs inside a request.
+Solid inference paths begin locally. Shared accounting and monitoring are optional. Optional tenant ratings are stored locally in SQL. Offline learning from ratings is planned. A cache hit may bypass inference after authorization. The gateway owns the data plane. Configuration and approved artifacts are versioned snapshots. Training never runs inside a request.
 
 ## Decision records
 

@@ -23,6 +23,7 @@ services:
     ports: ["127.0.0.1:8000:8000"]
     environment:
       GATEWAY_KEY: ${GATEWAY_KEY:?Set GATEWAY_KEY}
+      GATEWAY_SCREENING: "${GATEWAY_SCREENING:-off}"
       PROVIDER: mock
       UPSTREAM_URL: http://mock:8001/v1
       UPSTREAM_MODEL: mock-text

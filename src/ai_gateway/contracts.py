@@ -7,6 +7,11 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
+class Feedback(Input):
+    request_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    rating: int = Field(ge=-1, le=1)
+
+
 class Message(Input):
     role: Literal["system", "user", "assistant"]
     content: str = Field(min_length=1)

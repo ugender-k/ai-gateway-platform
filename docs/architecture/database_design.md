@@ -19,3 +19,9 @@ The quota module constructs a Redis EVAL command from a trusted tenant UUID, a f
 Use a lease covering the remaining absolute deadline and cleanup margin. ZREM by attempt ID releases concurrency idempotently. Never replay an uncertain admission with a new ID. Live duplicate detection lasts only through the lease. Durable attempt identity and reconciliation belong in PostgreSQL. Rate limits assume stable policy and non-evicting storage. Shared mode resolves tenant identity before using the protocol. See [accounting](../design/accounting.md). No client-provided tenant header or token estimate is trusted.
 
 Run PYTHONPATH=src:. uv run --locked python tests/smoke/redis_smoke.py with redis-server and redis-cli installed. The test starts an authenticated ephemeral Redis instance with persistence disabled and uses synthetic tenants. redis-cli is only a test harness.
+
+## Optional ratings
+
+The additive V3 migration creates gateway_feedback keyed by tenant and gateway request ID with a unique attempt reference. Grant the gateway role SELECT, INSERT and UPDATE on that table before enabling feedback. Eligible generations insert a pending row in the same transaction as settlement and the usage outbox entry. A conditional update fills the initially null rating and timestamp once. A retry reads the existing rating scoped to the authenticated tenant. No free text, prompt, credential or completion is stored here.
+
+Treat ratings as untrusted tenant signals. Only rows with a non-null rating represent submitted feedback. Pending rows and submitted ratings persist until operator deletion. Define a retention period before production use, and delete dependent rating rows before pruning their attempts. Disabling collection preserves existing rows. Feedback events, automatic retention and learning from ratings are outside this initial SQL implementation.

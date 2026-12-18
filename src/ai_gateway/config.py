@@ -6,6 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, SecretStr, model_val
 
 class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, hide_input_in_errors=True)
+    screening: Literal["off", "input", "full"] = "off"
+    feedback_enabled: bool = False
     mock_cache_entries: int = Field(default=0, ge=0, le=1024)
     metrics_host: Literal["127.0.0.1", "0.0.0.0"] = "127.0.0.1"
     metrics_port: int = Field(default=0, ge=0, le=65535)
@@ -79,6 +81,8 @@ class Settings(BaseModel):
     @classmethod
     def load(cls) -> Self:
         fields = {
+            "screening": "GATEWAY_SCREENING",
+            "feedback_enabled": "GATEWAY_FEEDBACK",
             "mock_cache_entries": "MOCK_CACHE_ENTRIES",
             "metrics_host": "GATEWAY_METRICS_HOST",
             "metrics_port": "GATEWAY_METRICS_PORT",

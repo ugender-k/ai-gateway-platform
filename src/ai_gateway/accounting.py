@@ -32,7 +32,7 @@ class Hold:
     settled: bool = False
     observed_response: bool = False
 
-    async def confirm(self, usage: Usage | None) -> None:
+    async def confirm(self, usage: Usage | None, *, feedback: bool = False) -> None:
         if not self.ledger or not self.user or usage is None:
             return
         if (
@@ -41,7 +41,7 @@ class Hold:
         ):
             raise Failure(502, "invalid_usage")
         await self.ledger.settle(
-            self.user.tenant, self.attempt, usage.completion_tokens
+            self.user.tenant, self.attempt, usage.completion_tokens, feedback=feedback
         )
         self.settled = True
 
