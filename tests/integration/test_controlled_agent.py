@@ -36,3 +36,41 @@ async def test_controlled_lookup(ledger, output, expected):
     else:
         issues.get.assert_not_called()
         assert result == {"outcome": expected}
+
+
+@pytest.mark.anyio
+async def test_wrong_issue_with_same_status_fails():
+    from benchmarks.agent_eval import demo
+
+    report = await demo(False)
+    assert report["source"] == "scripted"
+    assert report["counts"] == {
+        "lookup_total": 6,
+        "lookup_passed": 5,
+        "completed": 6,
+        "denial_total": 2,
+        "denial_passed": 2,
+        "denied": 2,
+    }
+    assert report["results"][3] == {
+        "case": 4,
+        "outcome": "completed",
+        "passed": False,
+        "reads": 1,
+    }
+
+
+@pytest.mark.anyio
+async def test_gateway_failures_never_score_as_denials():
+    import httpx
+
+    from benchmarks.agent_eval import evaluate
+
+    async with httpx.AsyncClient(
+        base_url="http://gateway",
+        transport=httpx.MockTransport(lambda request: httpx.Response(503)),
+    ) as client:
+        report = await evaluate(client)
+    assert report["counts"]["gateway_error"] == 8
+    assert report["counts"]["denial_passed"] == 0
+    assert all(row["reads"] == 0 for row in report["results"])

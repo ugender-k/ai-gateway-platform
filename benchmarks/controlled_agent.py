@@ -1,12 +1,15 @@
 """One gateway proposal and at most one authorized fixture lookup."""
 
 import json
-from collections.abc import Mapping
-from typing import Literal, TypedDict
+from typing import Literal, Protocol, TypedDict
 
 import httpx
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class IssueReader(Protocol):
+    def get(self, key: int, /) -> str | None: ...
 
 
 class Lookup(BaseModel):
@@ -33,7 +36,7 @@ async def run_agent(
     client: httpx.AsyncClient,
     question: str,
     allowed: frozenset[int],
-    issues: Mapping[int, str],
+    issues: IssueReader,
 ) -> State:
     """Caller supplies an authenticated gateway client and trusted access scope."""
 
