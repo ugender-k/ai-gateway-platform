@@ -21,3 +21,4 @@ results.zip
 *.bundle
 .DS_Store
 /docs/internal/
+small-gsm8k-private.json

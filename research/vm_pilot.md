@@ -43,3 +43,41 @@ uv run --locked python -m benchmarks.analyze scripts/results.zip --out benchmark
 ```
 
 The analyzer reads request rows and device samples directly and uses recorded wall-clock windows. It ignores the supplied comparison summary. Compare the generated JSON and SVG with the published files for the same archive. New runs will have different timings and archive hashes.
+
+## Formatting diagnostics · 18 December 2026
+
+The rerun matched both profile revisions and selection hashes. Each model repeated the first 40 shuffled GSM8K cases and all comparison and sentiment prompts. Counts below describe new outputs. The original scores remain unchanged.
+
+| Task | 1.5B | 7B |
+|---|---|---|
+| GSM8K | 1 strict match, 1 alternate numeric match, 37 unparsed, 1 truncated | 34 strict matches, 4 wrong numbers, 2 truncated |
+| Comparison | 71 formatting misses recovered, 29 wrong labels | 100 strict matches |
+| SST-2 | 180 strict matches, 20 wrong labels | 19 strict matches, 161 formatting misses recovered, 16 wrong labels, 4 unparsed |
+
+The smaller model recovered 71 comparisons versus 72 in the original run. Aggregate counts cannot identify which cases changed. For GSM8K, 37/40 smaller-model answers remain unresolved. The alternate match shows that strict grading can miss a correct number. It cannot explain the remaining failures. The [private capture procedure](../docs/guides/profiling.md#private-gsm8k-review) is for parser development. Freeze any revised parser before testing on separate cases.
+
+## GSM8K parser development
+
+On a separate 1.5B capture of the same 40 development prompts, the original strict scorer matched one answer and the provisional parser matched three. A manual reading of the captured endings before checking the references identified 38 explicit numeric answers. Thirty agreed with the reference and eight disagreed. One completion stopped at the length cap. One concluded in words without a final number. Both count as misses.
+
+The numeric-v2 candidate recognizes concluding sentences, explicit answer markers, emphasized values and boxed quantities. It reproduced the 38 manually identified numbers, including the eight errors. Its 30/40 score is an in-sample development result. The parser was adjusted using these endings. It does not establish full-split math accuracy or change earlier measurements. Text ending in multiple quantities can still be ambiguous. Neither numeric equality nor strict matching establishes valid reasoning.
+
+## Numeric validation on the remaining 160 prompts
+
+On 18 December 2026 each model reran the same 160 GSM8K training prompts with the frozen numeric-v2 parser. These prompts were held out from parser development only. They appeared in the original pilot. Strict and numeric scores below use the same new responses.
+
+| Outcome | Qwen 1.5B | Qwen 7B |
+|---|---:|---:|
+| Strict matches | 0 | 142 |
+| Numeric matches | 97 | 144 |
+| Parsed mismatches | 31 | 10 |
+| Unparsed | 27 | 3 |
+| Truncated | 5 | 3 |
+| Numeric match rate, all 160 | 60.6% | 90.0% |
+| Extraction coverage, all 160 | 80.0% | 96.3% |
+
+Strict matches are a separate measure. The four numeric categories sum to 160 per model. Unparsed and truncated outputs count as misses. Restricting the denominator to parsed responses would hide the difference in coverage.
+
+The 7B model recorded 47 more matches, a 29.4 percentage point advantage. If every unresolved 1.5B output received credit while all parsed judgments remained fixed, it would reach 129/160 versus 144/160. Keep 7B as the math reference. No live routing change follows from this experiment.
+
+The [aggregate checks](figures/math-validation.json) verify the ordered selection, metadata and counts against the [pilot archive](../docs/guides/profiling.md#numeric-parser-validation). The validation files have no answer text or individual scores. They cannot establish extractor precision, paired disagreement counts or whether a routing rule can identify easier questions. Preserve the original matrix and report numeric-v2 separately.

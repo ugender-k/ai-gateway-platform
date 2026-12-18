@@ -217,12 +217,64 @@ def chart(report):
     return "".join(svg) + "</g></svg>\n"
 
 
+def math_validation(archive, directory):
+    """Check aggregate reruns against the exact ordered pilot subset."""
+    categories = ("match", "wrong", "unparsed", "truncated")
+    results = {}
+    with zipfile.ZipFile(archive) as z:
+        for size in SIZES:
+            rows = [json.loads(line) for line in z.read(size + ".jsonl").splitlines()]
+            ids = [r["case_id"] for r in rows if r["template"] == "gsm8k"]
+            require(len(ids) == len(set(ids)) == 200, "invalid math selection")
+            selection = hashlib.sha256(json.dumps(ids[40:]).encode()).hexdigest()
+            data = (directory / (size + "-gsm8k-validation.json")).read_bytes()
+            run = json.loads(data)
+            require(
+                run["version"] == "numeric-v2"
+                and run["meta"] == json.loads(z.read(size + "-load.json"))["meta"]
+                and run["selection_sha256"] == selection,
+                "validation profile or selection mismatch",
+            )
+            counts = run["counts"]
+            require(
+                set(counts) <= set(categories) | {"strict_correct"}
+                and all(type(v) is int and v >= 0 for v in counts.values())
+                and sum(counts.get(k, 0) for k in categories) == 160,
+                "invalid validation counts",
+            )
+            parsed = counts.get("match", 0) + counts.get("wrong", 0)
+            require(
+                0 <= counts["strict_correct"] <= 160 - counts.get("truncated", 0),
+                "invalid strict count",
+            )
+            results[size] = {
+                "source_sha256": hashlib.sha256(data).hexdigest(),
+                "selection_sha256": selection,
+                "n": 160,
+                "strict_correct": counts["strict_correct"],
+                **{k: counts.get(k, 0) for k in categories},
+                "parsed": parsed,
+                "match_pct": 100 * counts.get("match", 0) / 160,
+            }
+    require(
+        results["small"]["selection_sha256"] == results["large"]["selection_sha256"],
+        "different selections",
+    )
+    return results
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("archive", type=Path)
     cli.add_argument("--out", type=Path, required=True)
+    cli.add_argument("--validation-dir", type=Path)
     args = cli.parse_args()
     result = analyze(args.archive)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "pilot.json").write_text(json.dumps(result, indent=2) + "\n")
     (args.out / "pilot.svg").write_text(chart(result))
+    if args.validation_dir:
+        summary = math_validation(args.archive, args.validation_dir)
+        (args.out / "math-validation.json").write_text(
+            json.dumps(summary, indent=2) + "\n"
+        )
