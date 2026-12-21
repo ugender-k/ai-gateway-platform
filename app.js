@@ -1,7 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id),
   val = (id) => Number($(id).value),
-  root = "https://github.com/ugender-k/ai-gateway-platform/blob/main/";
+  root = "https://github.com/ugender-k/meterlatch/blob/main/";
 document
   .querySelectorAll("[data-doc]")
   .forEach((a) => (a.href = root + a.dataset.doc));
@@ -371,42 +371,86 @@ for (const [fn, ids] of [
   fn();
 }
 
-// Only reviewed numeric aggregates belong in the optional follow-up.
 if (evidence.followUp) {
-  const h = evidence.followUp;
   $("holdout").hidden = false;
-  show(
-    "holdout",
-    "<h3>Independent evaluation · 600 new prompts</h3>" +
-      table(
-        ["Scorer", "Predictor matches", "7B matches", "Small calls"],
-        ["expanded-v1", "numeric-v2"].map((k) => [
-          k,
-          h[k].predictive.normalized,
-          h[k].large.normalized,
-          h[k].predictive.small,
-        ]),
-      ) +
+  $("routingMetric").href = "#holdout";
+  show("routingMetric", "<b>31.33%</b>Requests assigned to 1.5B in replay");
+  const gpu = evidence.followUp;
+  function compareScores() {
+    const scores = gpu[$("scoring").value];
+    show(
+      "comparison",
       table(
         [
-          "Model",
-          "Lookups / 6",
-          "Denials / 2",
-          "Gateway errors",
-          "Valid stream pairs / 20",
-          "Paired stream P95 Δ (ms)",
+          "Policy",
+          "Matches / 600",
+          "Accuracy",
+          "1.5B calls",
+          "Simulated units",
+          "95% interval vs 7B (pp)",
         ],
-        ["small", "large"].map((k) => {
-          const { agent: a, timing: t } = h[k];
+        [
+          ["predictive", "Frozen predictor"],
+          ["large", "Fixed 7B"],
+          ["matched", "Matched random"],
+        ].map(([key, name]) => {
+          const s = scores[key];
           return [
-            k === "small" ? "1.5B" : "7B",
-            a.lookup_passed,
-            a.denial_passed,
-            a.gateway_error || 0,
-            t.stream.valid_pairs,
-            t.stream.paired_delta_p95_ms ?? "—",
+            name,
+            s.normalized,
+            ((100 * s.normalized) / s.admitted).toFixed(2) + "%",
+            s.small,
+            s.simulated_units,
+            key === "large" ? "Reference" : s.paired_95_pp.join(" to "),
           ];
         }),
       ),
+    );
+  }
+  $("scoring").onchange = compareScores;
+  compareScores();
+  const modelSizes = [
+    ["small", "1.5B"],
+    ["large", "7B"],
+  ];
+  show(
+    "gpuTiming",
+    table(
+      [
+        "Model",
+        "Mode",
+        "Direct P95 (ms)",
+        "Gateway P95 (ms)",
+        "Paired P95 Δ (ms)",
+        "Gateway tokens/s",
+      ],
+      modelSizes.flatMap(([key, name]) =>
+        ["buffered", "stream"].map((mode) => {
+          const t = gpu[key].timing[mode];
+          return [
+            name,
+            mode,
+            t.direct.elapsed_p95_ms,
+            t.gateway.elapsed_p95_ms,
+            t.paired_delta_p95_ms,
+            t.gateway.serial_tokens_s ?? "—",
+          ];
+        }),
+      ),
+    ),
+  );
+  show(
+    "gpuAgent",
+    table(
+      ["Model", "Authorized lookups", "Correct denials"],
+      modelSizes.map(([key, name]) => {
+        const a = gpu[key].agent;
+        return [
+          name,
+          a.lookup_passed + "/" + a.lookup_total,
+          a.denial_passed + "/" + a.denial_total,
+        ];
+      }),
+    ),
   );
 }

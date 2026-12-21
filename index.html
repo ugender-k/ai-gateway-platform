@@ -17,7 +17,7 @@
       <nav>
         <a href="#route">Routing</a><a href="#latency">Results</a
         ><a href="#demo">Demo</a
-        ><a href="https://github.com/ugender-k/ai-gateway-platform">GitHub</a>
+        ><a href="https://github.com/ugender-k/meterlatch">GitHub</a>
       </nav>
     </header>
     <main>
@@ -41,7 +41,7 @@
           ><b>120,000</b>Measured calls across both mock paths</a
         >
         <a href="#budget"><b>1 of 20</b>Requests dispatched in a budget race</a>
-        <a href="#quality"
+        <a id="routingMetric" href="#quality"
           ><b>−2.083 pp</b>Routing quality change in the pilot</a
         >
       </div>
@@ -153,7 +153,7 @@
       </section>
       <section id="quality">
         <small>04 / Offline evaluation · Qwen2.5 AWQ</small>
-        <h2>Why the route stayed static</h2>
+        <h2>Why the pilot missed its target</h2>
         <p>
           In a held-out set of 240 prompts, the predictor sent 76 sentiment
           requests to 1.5B. The 7B baseline answered five more questions
@@ -317,7 +317,42 @@
           sustainable production capacity.
           <a data-doc="research/capacity.md">Protocol and trial ranges ↗</a>
         </details>
-        <div id="holdout" hidden></div>
+      </section>
+      <section id="holdout" hidden>
+        <small>GPU / Independent evaluation · 600 new prompts</small>
+        <h2>What changed with a frozen router?</h2>
+        <p>
+          The predictor assigned 188 of 200 sentiment cases to 1.5B. All 400
+          arithmetic, comparison and GSM8K cases stayed on 7B. On the primary
+          score, this beat a random mix with the same model counts by 65
+          matches.
+        </p>
+        <label
+          >Answer scoring
+          <select id="scoring">
+            <option value="expanded-v1">Normalized · primary</option>
+            <option value="numeric-v2">Numeric GSM8K · sensitivity</option>
+          </select>
+        </label>
+        <div id="comparison" aria-live="polite"></div>
+        <p>
+          The paired 95% interval clears the −2 point quality margin and
+          includes zero. The replay prices 1.5B at one unit and 7B at two. The
+          15.67% reduction is simulated. GPU savings remain unmeasured.
+        </p>
+        <h3>Gateway overhead during inference</h3>
+        <p>
+          All 80 pairs completed, 20 per row. Each P95 of paired elapsed-time
+          differences exceeded the 20 ms target. Rates measure serial output
+          tokens per second through the gateway.
+        </p>
+        <div id="gpuTiming"></div>
+        <h3>Tool authorization</h3>
+        <div id="gpuAgent"></div>
+        <p>
+          Eight cases per model check basic behavior. They cannot estimate a
+          production failure rate.
+        </p>
       </section>
       <section id="budget">
         <small>08 / Distributed accounting · simulation</small>

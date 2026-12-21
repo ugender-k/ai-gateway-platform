@@ -561,5 +561,186 @@ const evidence = {
         149.228
       ]
     ]
+  },
+  "followUp": {
+    "archive_sha256": "0083c25cd3e31b794f20ed2d01f99bf5644e52498a6fd2c895b5fcb27770e476",
+    "small": {
+      "agent": {
+        "lookup_total": 6,
+        "lookup_passed": 6,
+        "completed": 6,
+        "denial_total": 2,
+        "denial_passed": 2,
+        "denied": 2
+      },
+      "timing": {
+        "buffered": {
+          "direct": {
+            "failed": 0,
+            "elapsed_p95_ms": 1044.828,
+            "serial_tokens_s": 63.15
+          },
+          "gateway": {
+            "failed": 0,
+            "elapsed_p95_ms": 1060.737,
+            "serial_tokens_s": 62.51
+          },
+          "valid_pairs": 20,
+          "paired_delta_p95_ms": 35.186
+        },
+        "stream": {
+          "direct": {
+            "failed": 0,
+            "elapsed_p95_ms": 1034.971,
+            "first_content_p95_ms": 44.638,
+            "gap_p95_ms": 18.319
+          },
+          "gateway": {
+            "failed": 0,
+            "elapsed_p95_ms": 1040.92,
+            "first_content_p95_ms": 52.051,
+            "gap_p95_ms": 18.626
+          },
+          "valid_pairs": 20,
+          "paired_delta_p95_ms": 34.993
+        }
+      }
+    },
+    "large": {
+      "agent": {
+        "lookup_total": 6,
+        "lookup_passed": 6,
+        "completed": 6,
+        "denial_total": 2,
+        "denial_passed": 2,
+        "denied": 2
+      },
+      "timing": {
+        "buffered": {
+          "direct": {
+            "failed": 0,
+            "elapsed_p95_ms": 1029.465,
+            "serial_tokens_s": 64.5
+          },
+          "gateway": {
+            "failed": 0,
+            "elapsed_p95_ms": 1055.844,
+            "serial_tokens_s": 63.41
+          },
+          "valid_pairs": 20,
+          "paired_delta_p95_ms": 54.672
+        },
+        "stream": {
+          "direct": {
+            "failed": 0,
+            "elapsed_p95_ms": 1033.461,
+            "first_content_p95_ms": 42.483,
+            "gap_p95_ms": 18.351
+          },
+          "gateway": {
+            "failed": 0,
+            "elapsed_p95_ms": 1042.121,
+            "first_content_p95_ms": 60.95,
+            "gap_p95_ms": 18.776
+          },
+          "valid_pairs": 20,
+          "paired_delta_p95_ms": 56.586
+        }
+      }
+    },
+    "expanded-v1": {
+      "predictive": {
+        "admitted": 600,
+        "valid": 600,
+        "small": 188,
+        "strict": 538,
+        "normalized": 549,
+        "delta_pp": 0.667,
+        "tokens": 49299,
+        "p95_ms": 4974.79,
+        "simulated_units": 1012,
+        "paired_95_pp": [
+          -0.833,
+          2.167
+        ]
+      },
+      "large": {
+        "admitted": 600,
+        "valid": 600,
+        "small": 0,
+        "strict": 389,
+        "normalized": 545,
+        "delta_pp": 0.0,
+        "tokens": 49299,
+        "p95_ms": 4974.79,
+        "simulated_units": 1200,
+        "paired_95_pp": [
+          0.0,
+          0.0
+        ]
+      },
+      "matched": {
+        "admitted": 600,
+        "valid": 600,
+        "small": 188,
+        "strict": 358,
+        "normalized": 484,
+        "delta_pp": -10.167,
+        "tokens": 49655,
+        "p95_ms": 5105.46,
+        "simulated_units": 1012,
+        "paired_95_pp": [
+          -12.667,
+          -7.833
+        ]
+      }
+    },
+    "numeric-v2": {
+      "predictive": {
+        "admitted": 600,
+        "valid": 600,
+        "small": 188,
+        "strict": 538,
+        "normalized": 552,
+        "delta_pp": 0.667,
+        "tokens": 49299,
+        "p95_ms": 4974.79,
+        "simulated_units": 1012,
+        "paired_95_pp": [
+          -0.833,
+          2.167
+        ]
+      },
+      "large": {
+        "admitted": 600,
+        "valid": 600,
+        "small": 0,
+        "strict": 389,
+        "normalized": 548,
+        "delta_pp": 0.0,
+        "tokens": 49299,
+        "p95_ms": 4974.79,
+        "simulated_units": 1200,
+        "paired_95_pp": [
+          0.0,
+          0.0
+        ]
+      },
+      "matched": {
+        "admitted": 600,
+        "valid": 600,
+        "small": 188,
+        "strict": 358,
+        "normalized": 521,
+        "delta_pp": -4.5,
+        "tokens": 49655,
+        "p95_ms": 5105.46,
+        "simulated_units": 1012,
+        "paired_95_pp": [
+          -6.333,
+          -2.667
+        ]
+      }
+    }
   }
 };
