@@ -19,7 +19,15 @@ An OpenAI-compatible Python gateway for self-hosted inference. Stream chat compl
 |---|---|---|
 | What did the gateway add? | **3.556 ms** median trial P95 of paired elapsed-time differences | 60,000 successful pairs, 40 requests/s per path, local mock |
 | Can replicas exceed a shared budget? | One dispatch from 20 competing requests | Controlled reservation race with a single available reservation |
-| Does the predictor preserve answer quality? | 219/240 normalized matches versus 224/240 for fixed 7B | Offline pilot missed the two-point margin. Static routing remains enabled. |
+| How did the pilot perform? | 219/240 normalized matches versus 224/240 for fixed 7B | Offline pilot missed the two-point margin. Static routing remains enabled. |
+| How did the frozen policy perform on 600 new prompts? | **549/600 (91.50%)** versus 545/600 for fixed 7B and 484/600 for matched random routing | Offline replay of paired Qwen2.5 AWQ outputs. The paired 95% interval was −0.833 to +2.167 percentage points versus 7B. |
+| What did real inference add to the comparison? | All 80 direct/via-gateway pairs completed. Paired P95 overhead ranged from **34.99 to 56.59 ms** | 20 pairs per model and mode. All four estimates exceeded the 20 ms target. |
+
+### [Independent GPU evaluation](https://ugender-k.github.io/ai-gateway-platform/#holdout)
+
+The frozen predictor sent 188 of 600 requests (31.33%) to 1.5B, all from the 200 sentiment cases. Both math workloads and GSM8K stayed on 7B. With the same number of small calls, random assignment produced 65 fewer normalized matches. The lower confidence bound cleared the −2 percentage point margin, while the interval includes zero. The numeric GSM8K scoring check gave 552 versus 548 matches.
+
+Pricing small and large requests at one and two simulated units reduced the total from 1,200 to 1,012 (15.67%). Both policies generated 49,299 tokens. Actual GPU savings remain unmeasured. Each model completed six authorized tool lookups and correctly denied two requests. These 16 cases check basic behavior only.
 
 ![Gateway latency by trial](research/figures/sustained.svg)
 
