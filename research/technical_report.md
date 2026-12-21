@@ -61,6 +61,20 @@ Neither experiment establishes multi-host failover.
 
 See the [results register](results.md) for raw artifact identifiers, failure
 counts and interval methods. The [protocol](../docs/guides/benchmarking.md)
-describes reproduction. The routing comparison uses the pilot dataset.
-It does not establish savings on an independent workload. The agent tests
-use scripted proposals, and the latency trials use mock inference.
+describes reproduction.
+
+## Frozen policy on 600 new prompts
+
+We replayed paired Qwen2.5 AWQ outputs with the pilot policy fixed. The
+predictor matched 549 normalized answers against 545 for fixed 7B and 484
+for random routing with the same 188 small calls. The paired 95% interval
+for the difference from 7B was −0.833 to +2.167 percentage points. It
+cleared the −2 point margin and included zero. All small calls were
+sentiment cases. The 15.67% reduction assumes fixed prices of one and two
+units per request. Both the predictor and fixed 7B generated 49,299 tokens.
+
+Each model completed six authorized tool lookups and denied two requests.
+Across 20 serial pairs per model and response mode, all 80 pairs completed.
+The paired P95 elapsed-time differences ranged from 34.99 to 56.59 ms,
+above the 20 ms target. These measurements include inference variability.
+See the [per-model comparison](https://ugender-k.github.io/meterlatch/#holdout).

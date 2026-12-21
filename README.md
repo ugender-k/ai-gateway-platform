@@ -2,12 +2,12 @@
 
 **Route intelligently. Measure everything. Fail safely.**
 
-[Interactive benchmarks and recorded demo](https://ugender-k.github.io/ai-gateway-platform/)
+[Interactive benchmarks and recorded demo](https://ugender-k.github.io/meterlatch/)
 
-[![Gateway checks](https://github.com/ugender-k/ai-gateway-platform/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/ugender-k/ai-gateway-platform/actions/workflows/checks.yml)
+[![Gateway checks](https://github.com/ugender-k/meterlatch/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/ugender-k/meterlatch/actions/workflows/checks.yml)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB)](pyproject.toml)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/ugender-k/ai-gateway-platform)](https://github.com/ugender-k/ai-gateway-platform/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/ugender-k/meterlatch)](https://github.com/ugender-k/meterlatch/releases/latest)
 
 An OpenAI-compatible Python gateway for self-hosted inference. Stream chat completions, enforce shared token budgets across replicas and trace a request from admission through usage settlement.
 
@@ -23,7 +23,7 @@ An OpenAI-compatible Python gateway for self-hosted inference. Stream chat compl
 | How did the frozen policy perform on 600 new prompts? | **549/600 (91.50%)** versus 545/600 for fixed 7B and 484/600 for matched random routing | Offline replay of paired Qwen2.5 AWQ outputs. The paired 95% interval was −0.833 to +2.167 percentage points versus 7B. |
 | What did real inference add to the comparison? | All 80 direct/via-gateway pairs completed. Paired P95 overhead ranged from **34.99 to 56.59 ms** | 20 pairs per model and mode. All four estimates exceeded the 20 ms target. |
 
-### [Independent GPU evaluation](https://ugender-k.github.io/ai-gateway-platform/#holdout)
+### [Independent GPU evaluation](https://ugender-k.github.io/meterlatch/#holdout)
 
 The frozen predictor sent 188 of 600 requests (31.33%) to 1.5B, all from the 200 sentiment cases. Both math workloads and GSM8K stayed on 7B. With the same number of small calls, random assignment produced 65 fewer normalized matches. The lower confidence bound cleared the −2 percentage point margin, while the interval includes zero. The numeric GSM8K scoring check gave 552 versus 548 matches.
 

@@ -1,7 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id),
   val = (id) => Number($(id).value),
-  root = "https://github.com/ugender-k/ai-gateway-platform/blob/main/";
+  root = "https://github.com/ugender-k/meterlatch/blob/main/";
 document
   .querySelectorAll("[data-doc]")
   .forEach((a) => (a.href = root + a.dataset.doc));
