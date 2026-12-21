@@ -1,6 +1,6 @@
 [project]
-name = "ai-gateway-platform"
-version = "0.1.0"
+name = "meterlatch"
+version = "0.2.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "asyncpg==0.32.0",
